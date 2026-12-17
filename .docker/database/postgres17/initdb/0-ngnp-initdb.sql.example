@@ -1,0 +1,25 @@
+-- init.sql: executed by official Postgres entrypoint on first init
+-- Creates role/db and enables PostGIS in the new database
+
+-- Create role/user
+-- init.sql: executed by official Postgres entrypoint on first init
+-- Creates role/db and enables PostGIS in the new database
+
+-- 1) Create role if it doesn't exist
+DO
+$$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'ngnp') THEN
+    CREATE ROLE ngnp WITH LOGIN PASSWORD '' SUPERUSER;
+  END IF;
+END
+$$;
+
+-- 2) Create database if it doesn't exist
+-- Use psql's \gexec to run CREATE DATABASE outside a transaction
+SELECT 'CREATE DATABASE ngnp ENCODING ''UTF8'' OWNER ngnp'
+  WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'ngnp')\gexec
+
+-- 3) Connect to the new database and enable PostGIS
+\connect ngnp
+CREATE EXTENSION IF NOT EXISTS postgis;

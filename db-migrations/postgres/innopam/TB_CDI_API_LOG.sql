@@ -1,0 +1,23 @@
+CREATE TABLE TB_CDI_API_LOG (
+	srno			BIGSERIAL					NOT NULL,
+	api_id			VARCHAR(100)					NULL,
+	api_pth			VARCHAR(500)					NULL,
+	api_parm		VARCHAR(2000)					NULL,
+	err_cd			VARCHAR(20)						NULL,
+	err_msg			VARCHAR(5000)					NULL,
+	crt_dt			TIMESTAMP					NOT NULL,
+	crt_epno		VARCHAR(6)						NULL,
+	crt_ip			VARCHAR(15)						NULL,
+	CONSTRAINT pk_TB_CDI_API_LOG 					PRIMARY KEY (srno)
+);
+
+COMMENT ON TABLE  TB_CDI_API_LOG 				IS 'CDI-API로그';
+COMMENT ON COLUMN TB_CDI_API_LOG.srno 			IS '일련번호';
+COMMENT ON COLUMN TB_CDI_API_LOG.api_id 		IS 'API아이디';
+COMMENT ON COLUMN TB_CDI_API_LOG.api_pth 		IS 'API경로';
+COMMENT ON COLUMN TB_CDI_API_LOG.api_parm 		IS 'API파라미터';
+COMMENT ON COLUMN TB_CDI_API_LOG.err_cd			IS '오류코드';
+COMMENT ON COLUMN TB_CDI_API_LOG.err_msg		IS '오류메시지';
+COMMENT ON COLUMN TB_CDI_API_LOG.crt_dt			IS '생성일시';
+COMMENT ON COLUMN TB_CDI_API_LOG.crt_epno		IS '생성사원번호';
+COMMENT ON COLUMN TB_CDI_API_LOG.crt_ip			IS '생성IP';

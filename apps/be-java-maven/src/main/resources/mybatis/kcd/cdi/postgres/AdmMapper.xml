@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.innopam.kcd.cdi.mapper.postgres.AdmMapper">
+
+	<insert id="insertAdmPnuDetectMast" parameterType="com.innopam.kcd.cdi.entity.EntityAdmPnuDetectMast" useGeneratedKeys="true" keyProperty="admDtctMstId" keyColumn="adm_dtct_mst_id">
+INSERT
+INTO	tb_cdi_adm_dtct_mst (
+		xlsx_pth_nm
+	,	cprs_yr
+	,	crtr_yr
+	,	rmk
+	,	crt_dt, crt_epno, crt_ip
+	,	chg_dt, chg_epno, chg_ip
+	,	del_yn
+) VALUES (
+		#{xlsxPthNm}
+	,	#{cprsYr}
+	,	#{crtrYr}
+	,	#{rmk}
+	,	now(), #{crtEpno}, #{crtIp}
+	,	now(), #{chgEpno}, #{chgIp},
+	'N'
+)
+	</insert>
+
+	<insert id="insertAdmUpldList" parameterType="java.util.List">
+INSERT
+INTO	tb_cdi_adm_upld (
+		adm_dtct_mst_id
+	,	pnu
+	,	addr
+	,	crt_dt
+) VALUES
+<foreach collection="list" item="item" separator=",">
+	(
+		#{item.admDtctMstId}::bigint
+	,	#{item.pnu}
+	,	#{item.addr}
+	,	now()
+	)
+</foreach>
+	</insert>
+
+	<delete id="deleteAdmDetectMapping" parameterType="com.innopam.kcd.cdi.entity.EntityAdmPnuDetectMast">
+DELETE
+FROM	tb_cdi_adm_dtct_mpng
+WHERE	adm_dtct_mst_id = #{admDtctMstId}::bigint
+	AND (
+			chn_dtct_mst_id = #{chnDtctMstId}::bigint
+		OR	(cprs_yr, crtr_yr, chn_dtct_sno) IN (
+				SELECT	cprs_yr, crtr_yr, chn_dtct_sno::varchar
+				FROM	tb_cdi_chn_dtct_mst
+				WHERE	chn_dtct_mst_id = #{chnDtctMstId}::bigint
+			)
+	)
+    </delete>
+
+	<insert id="insertAdmDetectMapping" parameterType="com.innopam.kcd.cdi.entity.EntityAdmPnuDetectMast">
+INSERT
+INTO	tb_cdi_adm_dtct_mpng (
+		adm_dtct_mst_id
+	,	cprs_yr, crtr_yr, chn_dtct_sno
+	,	chn_dtct_mst_id
+	,	chn_dtct_cont_id
+	,	mpqd_no
+	,	chn_dtct_id
+	,	chn_dtct_objt_id
+	,	lrm_sync_ymd
+	,	pnu
+	,	pnu_sqms, pnu_dtct_sqms, chn_dtct_sqms
+	,	addr
+	,	chn_cd, chn_dtct_prob
+	,	bf_cls_cd, bf_cls_prob
+	,	af_cls_cd, af_cls_prob
+	,	crt_dt
+)
+	SELECT
+			#{admDtctMstId}::bigint
+		,	c.cprs_yr, c.crtr_yr, c.chn_dtct_sno::varchar
+		,	p.chn_dtct_mst_id
+		,	c.chn_dtct_cont_id
+		,	c.mpqd_no
+		,	c.chn_dtct_id
+		,	c.chn_dtct_objt_id
+		,	p.lrm_sync_ymd
+		,	p.pnu
+		,	p.pnu_sqms, p.pnu_dtct_sqms, p.chn_dtct_sqms
+		,	u.addr
+		,	c.chn_cd, c.chn_dtct_prob
+		,	c.bf_cls_cd, c.bf_cls_prob
+		,	c.af_cls_cd, c.af_cls_prob
+		,	now()
+	FROM	tb_cdi_pnu_dtct_mpng_partition p
+			INNER JOIN tb_cdi_adm_upld u
+					ON	u.adm_dtct_mst_id = #{admDtctMstId}::bigint
+					AND p.pnu = u.pnu
+			INNER JOIN tb_cdi_chn_dtct_cont_partition c
+					ON	p.chn_dtct_cont_id = c.chn_dtct_cont_id
+					AND c.chn_dtct_mst_id = #{chnDtctMstId}::bigint
+	WHERE	p.chn_dtct_mst_id = #{chnDtctMstId}::bigint
+	</insert>
+
+	<insert id="insertAdmDetectMastExcn" parameterType="com.innopam.kcd.cdi.entity.EntityAdmDetectMastExcn">
+INSERT
+INTO	tb_cdi_adm_dtct_mst_excn (
+		adm_dtct_mst_id
+	,	excn_step_cd, excn_step
+	,	excn_pgrt, excn_end_dt
+	,	err_cd, err_msg
+	,	crt_dt
+) VALUES (
+		#{admDtctMstId}::bigint
+	,	#{excnStepCd}, #{excnStep}
+	,	#{excnPgrt}::numeric, now()
+	,	#{errCd}, #{errMsg}
+	,	now()
+)
+	</insert>
+
+	<delete id="deleteAdmDetectMastExcn" parameterType="com.innopam.kcd.cdi.entity.EntityAdmDetectMastExcn">
+DELETE
+FROM	tb_cdi_adm_dtct_mst_excn
+WHERE	adm_dtct_mst_id = #{admDtctMstId}::bigint
+	<if test="excnStepCd != null and excnStepCd != ''">
+	AND excn_step_cd = #{excnStepCd}
+	</if>
+	</delete>
+
+	<select id="selectAdmDetectMastExcnList" parameterType="String" resultType="com.innopam.kcd.cdi.entity.EntityAdmDetectMastExcn">
+SELECT
+		adm_dtct_mst_id								as admDtctMstId
+	,	excn_step_cd								as excnStepCd
+	,	excn_step									as excnStep
+	,	excn_pgrt									as excnPgrt
+	,	TO_CHAR(excn_end_dt, 'YYYY-MM-DD HH24:MI:SS') as excnEndDt
+	,	err_cd										as errCd
+	,	err_msg										as errMsg
+	,	TO_CHAR(crt_dt, 'YYYY-MM-DD HH24:MI:SS')	as crtDt
+FROM	tb_cdi_adm_dtct_mst_excn
+WHERE	adm_dtct_mst_id = #{admDtctMstId}::bigint
+ORDER BY srno DESC
+	</select>
+
+	<select id="selectAdmPnuDetectMastList" parameterType="String" resultType="com.innopam.kcd.cdi.entity.EntityAdmPnuDetectMast">
+SELECT
+		m.adm_dtct_mst_id 							as admDtctMstId
+	,	m.xlsx_pth_nm 								as xlsxPthNm
+	,	m.cprs_yr									as cprsYr
+	,	m.crtr_yr									as crtrYr
+	,	m.rmk										as rmk
+	,	e.excn_step									as excnStep
+	,	e.excn_pgrt									as excnPgrt
+	,	TO_CHAR(m.crt_dt, 'YYYY-MM-DD HH24:MI:SS')	as crtDt
+FROM	tb_cdi_adm_dtct_mst_excn e
+		INNER JOIN (
+			SELECT adm_dtct_mst_id, MAX(srno) AS srno
+			FROM tb_cdi_adm_dtct_mst_excn
+			GROUP BY adm_dtct_mst_id
+		) latest ON latest.srno = e.srno
+		INNER JOIN tb_cdi_adm_dtct_mst m
+			ON m.adm_dtct_mst_id = e.adm_dtct_mst_id
+WHERE	m.del_yn = 'N'
+	AND m.crt_epno = #{reqEpno}
+ORDER BY e.crt_dt DESC
+	</select>
+
+	<select id="selectOldAdmDtctMstIds" parameterType="String" resultType="String">
+SELECT	adm_dtct_mst_id
+FROM	tb_cdi_adm_dtct_mst
+WHERE	crt_epno = #{reqEpno}
+	AND crt_dt &lt; NOW() - INTERVAL '7 days'
+	</select>
+
+	<select id="selectAdmPnuDetectMast" parameterType="String" resultType="com.innopam.kcd.cdi.entity.EntityAdmPnuDetectMast">
+SELECT
+		adm_dtct_mst_id 							as admDtctMstId
+	,	xlsx_pth_nm 								as xlsxPthNm
+	,	cprs_yr										as cprsYr
+	,	crtr_yr										as crtrYr
+	,	rmk											as rmk
+	,	TO_CHAR(crt_dt, 'YYYY-MM-DD HH24:MI:SS')	as crtDt
+FROM	tb_cdi_adm_dtct_mst
+WHERE	adm_dtct_mst_id = #{admDtctMstId}::bigint
+	</select>
+
+	<select id="selectAdmUpldList" parameterType="java.util.Map" resultType="com.innopam.kcd.cdi.entity.EntityAdmUpld">
+SELECT
+		adm_dtct_mst_id 							as admDtctMstId
+	,	pnu											as pnu
+	,	addr										as addr
+	,	TO_CHAR(crt_dt, 'YYYY-MM-DD HH24:MI:SS')	as crtDt
+FROM	tb_cdi_adm_upld
+WHERE	adm_dtct_mst_id = #{admDtctMstId}::bigint
+	<if test="limit != null and limit != ''">
+	LIMIT #{limit}
+	</if>
+	<if test="offset != null and offset != ''">
+	OFFSET #{offset}
+	</if>
+	</select>
+
+	<select id="selectAdmDetectMappingList" parameterType="com.innopam.kcd.cdi.entity.EntityAdmPnuDetectMast" resultType="java.util.Map">
+SELECT
+		adm_pnu_dtct_id								as "admPnuDtctId"
+	,	adm_dtct_mst_id								as "admDtctMstId"
+	,	cprs_yr										as "cprsYr"
+	,	crtr_yr										as "crtrYr"
+	,	chn_dtct_sno								as "chnDtctSno"
+	,	chn_dtct_mst_id								as "chnDtctMstId"
+	,	chn_dtct_cont_id							as "chnDtctContId"
+	,	mpqd_no										as "mpqdNo"
+	,	chn_dtct_id									as "chnDtctId"
+	,	chn_dtct_objt_id							as "chnDtctObjtId"
+	,	lrm_sync_ymd								as "lrmSyncYmd"
+	,	pnu											as "pnu"
+	,	pnu_sqms									as "pnuSqms"
+	,	pnu_dtct_sqms								as "pnuDtctSqms"
+	,	chn_dtct_sqms								as "chnDtctSqms"
+	,	addr										as "addr"
+	,	'Y'											as "chgYn"
+	,	chn_cd										as "chnCd"
+	,	chn_dtct_prob								as "chnDtctProb"
+	,	bf_cls_cd									as "bfClsCd"
+	,	bf_cls_prob									as "bfClsProb"
+	,	af_cls_cd									as "afClsCd"
+	,	af_cls_prob									as "afClsProb"
+	,	TO_CHAR(crt_dt, 'YYYY-MM-DD HH24:MI:SS')	as "crtDt"
+FROM	tb_cdi_adm_dtct_mpng
+WHERE	adm_dtct_mst_id = #{admDtctMstId}::bigint
+	<if test="chnDtctMstId != null and chnDtctMstId != ''">
+	AND chn_dtct_mst_id = #{chnDtctMstId}::bigint
+	</if>
+	ORDER BY adm_pnu_dtct_id ASC
+	<if test="limit != null and limit != ''">
+	LIMIT #{limit}
+	</if>
+	<if test="offset != null and offset != ''">
+	OFFSET #{offset}
+	</if>
+	</select>
+
+	<select id="selectAdmDetectMappingListCount" parameterType="com.innopam.kcd.cdi.entity.EntityAdmPnuDetectMast" resultType="int">
+SELECT
+		COUNT(*)
+FROM	tb_cdi_adm_dtct_mpng
+WHERE	adm_dtct_mst_id = #{admDtctMstId}::bigint
+	<if test="chnDtctMstId != null and chnDtctMstId != ''">
+	AND chn_dtct_mst_id = #{chnDtctMstId}::bigint
+	</if>
+	</select>
+
+    <delete id="deleteAdmPnuDetectMast" parameterType="String">
+DELETE
+FROM	tb_cdi_adm_dtct_mst
+WHERE	adm_dtct_mst_id = #{admDtctMstId}::bigint
+    </delete>
+
+    <delete id="deleteAdmUpldByMastId" parameterType="String">
+DELETE
+FROM	tb_cdi_adm_upld
+WHERE	adm_dtct_mst_id = #{admDtctMstId}::bigint
+    </delete>
+
+    <delete id="deleteAdmDetectMappingByMastId" parameterType="String">
+DELETE
+FROM	tb_cdi_adm_dtct_mpng
+WHERE	adm_dtct_mst_id = #{admDtctMstId}::bigint
+    </delete>
+
+    <delete id="deleteAdmDetectMastExcnByMastId" parameterType="String">
+DELETE
+FROM	tb_cdi_adm_dtct_mst_excn
+WHERE	adm_dtct_mst_id = #{admDtctMstId}::bigint
+    </delete>
+
+</mapper>

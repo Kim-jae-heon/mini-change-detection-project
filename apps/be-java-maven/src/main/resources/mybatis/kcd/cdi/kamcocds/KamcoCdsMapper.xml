@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.innopam.kcd.cdi.mapper.kamcocds.KamcoCdsMapper">
+
+    <select id="selectGeoUidsBySlUid" resultType="map" parameterType="String">
+        SELECT
+             ig.geo_uid             AS "geo_uid"
+             , ig.result_uid        AS "result_uid"
+        FROM tb_map_sheet_anal_data_inference_geom ig
+        INNER JOIN tb_map_sheet_anal_data_inference di ON di.data_uid = ig.data_uid
+        INNER JOIN tb_map_sheet_anal_inference ai      ON di.anal_uid = ai.anal_uid
+        INNER JOIN tb_map_sheet_learn sl               ON sl.id       = ai.learn_id
+        WHERE sl.uid = #{slUid}
+    </select>
+
+    <insert id="insertTbPnuBatch" parameterType="java.util.List">
+        INSERT INTO tb_pnu (
+            id,
+            geo_uid,
+            pnu,
+            chn_dtct_objt_id,
+            <!-- rmk, -->
+            created_dttm
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                nextval('public.tb_pnu_uid'),
+                #{item.geo_uid},
+                #{item.pnu},
+                #{item.result_uid},
+                <!-- #{item.rmk}, -->
+                now()
+            )
+        </foreach>
+    </insert>
+    <!-- [todo] 국유재산 인지 아닌지 체크하는 코드 작성-->
+    <update id="updateTbMapSheetAnalDataInferenceGeomAssetBatch" parameterType="java.util.List">
+        UPDATE tb_map_sheet_anal_data_inference_geom
+        SET is_asset = true
+        WHERE result_uid IN
+        <foreach collection="list" item="resultUid" open="(" separator="," close=")">
+            #{resultUid}
+        </foreach>
+    </update>
+
+    <!-- ====================================================================================================== -->
+    <!-- tb_cdi_pipeline_status -->
+
+    <insert id="upsertPipelineStatus" parameterType="map">
+        INSERT INTO tb_cdi_pipeline_status_2 (chn_dtct_id, created_at, updated_at)
+        VALUES (#{chnDtctId}, #{now}, #{now})
+        ON CONFLICT (chn_dtct_id) DO NOTHING
+    </insert>
+
+    <update id="updatePipelineStatusColumn" parameterType="map">
+        UPDATE tb_cdi_pipeline_status_2
+        <set>
+            <choose>
+                <when test="step == 'ready'">
+                    ready_status = #{status},
+                    <if test="status == 'RUNNING'">ready_started_at = #{now},</if>
+                    <if test="status == 'DONE' or status == 'ERROR'">ready_ended_at = #{now},</if>
+                    <if test="progressRate != null">
+                        ready_tot_cnt = #{totalCount},
+                        ready_prcs_cnt = #{processedCount},
+                        ready_prog_rt = #{progressRate},
+                        ready_est_tm = #{estimatedTimeSec},
+                    </if>
+                </when>
+                <when test="step == 'load'">
+                    load_status = #{status},
+                    <if test="status == 'RUNNING'">load_started_at = #{now},</if>
+                    <if test="status == 'DONE' or status == 'ERROR'">load_ended_at = #{now},</if>
+                    <if test="progressRate != null">
+                        load_tot_cnt = #{totalCount},
+                        load_prcs_cnt = #{processedCount},
+                        load_prog_rt = #{progressRate},
+                        load_est_tm = #{estimatedTimeSec},
+                    </if>
+                </when>
+                <when test="step == 'mpng'">
+                    mpng_status = #{status},
+                    <if test="status == 'RUNNING'">mpng_started_at = #{now},</if>
+                    <if test="status == 'DONE' or status == 'ERROR'">mpng_ended_at = #{now},</if>
+                    <if test="progressRate != null">
+                        mpng_tot_cnt = #{totalCount},
+                        mpng_prcs_cnt = #{processedCount},
+                        mpng_prog_rt = #{progressRate},
+                        mpng_est_tm = #{estimatedTimeSec},
+                    </if>
+                </when>
+                <when test="step == 'nat_prop'">
+                    nat_prop_status = #{status},
+                    <if test="status == 'RUNNING'">nat_prop_started_at = #{now},</if>
+                    <if test="status == 'DONE' or status == 'ERROR'">nat_prop_ended_at = #{now},</if>
+                    <if test="progressRate != null">
+                        nat_prop_tot_cnt = #{totalCount},
+                        nat_prop_prcs_cnt = #{processedCount},
+                        nat_prop_prog_rt = #{progressRate},
+                        nat_prop_est_tm = #{estimatedTimeSec},
+                    </if>
+                </when>
+                <when test="step == 'done'">
+                    done_status = #{status},
+                    <if test="status == 'RUNNING'">done_started_at = #{now},</if>
+                    <if test="status == 'DONE' or status == 'ERROR'">done_ended_at = #{now},</if>
+                    <if test="progressRate != null">
+                        done_tot_cnt = #{totalCount},
+                        done_prcs_cnt = #{processedCount},
+                        done_prog_rt = #{progressRate},
+                        done_est_tm = #{estimatedTimeSec},
+                    </if>
+                </when>
+            </choose>
+            updated_at = #{now}
+        </set>
+        WHERE chn_dtct_id = #{chnDtctId}
+    </update>
+
+    <update id="updatePipelineStatusError" parameterType="map">
+        UPDATE tb_cdi_pipeline_status_2 SET
+            ready_status      = CASE WHEN ready_status    = 'RUNNING' THEN 'ERROR' ELSE ready_status      END,
+            ready_ended_at    = CASE WHEN ready_status    = 'RUNNING' THEN #{now}  ELSE ready_ended_at    END,
+            load_status       = CASE WHEN load_status     = 'RUNNING' THEN 'ERROR' ELSE load_status       END,
+            load_ended_at     = CASE WHEN load_status     = 'RUNNING' THEN #{now}  ELSE load_ended_at     END,
+            mpng_status       = CASE WHEN mpng_status     = 'RUNNING' THEN 'ERROR' ELSE mpng_status       END,
+            mpng_ended_at     = CASE WHEN mpng_status     = 'RUNNING' THEN #{now}  ELSE mpng_ended_at     END,
+            nat_prop_status   = CASE WHEN nat_prop_status = 'RUNNING' THEN 'ERROR' ELSE nat_prop_status   END,
+            nat_prop_ended_at = CASE WHEN nat_prop_status = 'RUNNING' THEN #{now}  ELSE nat_prop_ended_at END,
+            done_status       = CASE WHEN done_status     = 'RUNNING' THEN 'ERROR' ELSE done_status       END,
+            done_ended_at     = CASE WHEN done_status     = 'RUNNING' THEN #{now}  ELSE done_ended_at     END,
+            updated_at        = #{now}
+        WHERE chn_dtct_id = #{chnDtctId}
+    </update>
+
+</mapper>

@@ -1,0 +1,18 @@
+{
+    "properties": [
+        { "name": "app.config.be-env-json",                         "type": "java.lang.String", "description": "" },
+        { "name": "logging.level.log4jdbc.log4j2",                  "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.base.driver-class-name",       "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.base.jdbc-url",                "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.base.username",                "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.base.password",                "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.oracle19c.driver-class-name",  "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.oracle19c.jdbc-url",           "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.oracle19c.username",           "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.oracle19c.password",           "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.postgres17.driver-class-name", "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.postgres17.jdbc-url",          "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.postgres17.username",          "type": "java.lang.String", "description": "" },
+        { "name": "spring.datasource.postgres17.password",          "type": "java.lang.String", "description": "" }
+    ]
+}

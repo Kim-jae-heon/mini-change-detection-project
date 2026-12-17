@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.innopam.kcd.cdi.mapper.postgres.PnuMapper">
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<update id="pnuDetectMpngPartitionCreate" parameterType="String">
+CREATE TABLE IF NOT EXISTS	tb_cdi_pnu_dtct_mpng_partition_${chnDtctMstId}
+PARTITION OF 				tb_cdi_pnu_dtct_mpng_partition
+FOR VALUES IN (${chnDtctMstId}::numeric);
+	</update>
+
+	<delete id="pnuDetectMpngPartitionRemove" parameterType="String">
+DROP TABLE IF EXISTS	tb_cdi_pnu_dtct_mpng_partition_${chnDtctMstId}
+	</delete>
+
+	<!-- ==================================================================================================== -->
+
+	<insert id="pnuDetectMpngBuild" parameterType="com.innopam.kcd.cdi.entity.EntityChnDetectMast">
+INSERT
+INTO	tb_cdi_pnu_dtct_mpng_partition (
+		lrm_sync_ymd
+	,	pnu
+	,	pnu_sqms
+	,	pnu_dtct_sqms
+	,	chn_dtct_sqms
+	,	chn_dtct_mst_id
+	,	chn_dtct_cont_id
+	,	chn_dtct_id
+	,	chn_dtct_objt_id
+	,	crt_dt
+)
+SELECT
+		#{lrmSyncYmd}					AS lrm_sync_ymd
+	,	l.pnu							AS pnu
+	,	ST_area(l.shape)				AS pnu_sqms
+	,	ST_area(i.geom)					AS pnu_dtct_sqms
+	,	ST_area(c.chn_dtct_polygon)		AS chn_dtct_sqms
+	,	c.chn_dtct_mst_id				AS chn_dtct_mst_id
+	,	c.chn_dtct_cont_id				AS chn_dtct_cont_id
+	,	c.chn_dtct_id					AS chn_dtct_id
+	,	c.chn_dtct_objt_id				AS chn_dtct_objt_id
+	,	now()							AS crt_dt
+FROM	tb_cdi_chn_dtct_cont_partition c
+			INNER JOIN  lrm_cont_partition l
+				ON	c.chn_dtct_mst_id = #{chnDtctMstId}::numeric
+				AND	l.lrm_sync_ymd = #{lrmSyncYmd}
+				AND	ST_intersects(c.chn_dtct_polygon, l.shape)
+			CROSS JOIN LATERAL (
+				SELECT ST_Intersection(l.shape, c.chn_dtct_polygon) AS geom
+			) i
+WHERE
+		ST_IsValid(c.chn_dtct_polygon)
+	AND ST_IsValid(l.shape)
+	AND ST_IsValid(i.geom)
+	</insert>
+
+	<!-- ==================================================================================================== -->
+
+	<select id="pnuDetectMpngSelect" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityPnuDetectMpng">
+SELECT
+		pnu_mpng_id			AS pnuMpngId
+	,	lrm_sync_ymd		AS lrmSyncYmd
+	,	pnu					AS pnu
+	,	pnu_sqms			AS pnuSqms
+	,	pnu_dtct_sqms		AS pnuDtctSqms
+	,	chn_dtct_sqms		AS chnDtctSqms
+	,	chn_dtct_mst_id		AS chnDtctMstId
+	,	chn_dtct_cont_id	AS chnDtctContId
+	,	chn_dtct_objt_id	AS chnDtctObjtId
+	,	chn_dtct_id			AS chnDtctId
+	,	crt_dt				AS crtDt
+FROM	tb_cdi_pnu_dtct_mpng_partition
+WHERE	1=1
+	AND 1=1
+<if test="chnDtctMstId	!= null and chnDtctMstId	!= '' ">AND chn_dtct_mst_id		= #{chnDtctMstId}::numeric</if>
+<if test="chnDtctContId != null and chnDtctContId	!= '' ">AND chn_dtct_cont_id	= #{chnDtctContId}::numeric</if>
+<if test="chnDtctId 	!= null and chnDtctId		!= '' ">AND chn_dtct_id			= #{chnDtctId}</if>
+<if test="chnDtctObjtId != null and chnDtctObjtId	!= '' ">AND chn_dtct_objt_id	= #{chnDtctObjtId}</if>
+LIMIT  #{limit}::numeric
+OFFSET #{offset}::numeric
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<update id="pnuDetectMpngRemove" parameterType="String">
+DELETE
+FROM	tb_cdi_pnu_dtct_mpng_partition
+WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	</update>
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+</mapper>

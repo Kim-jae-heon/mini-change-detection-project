@@ -1,0 +1,109 @@
+networks:
+  innopam-network:
+    name: innopam-network  # 프로젝트명 접두어 없이 고정된 이름 사용
+    driver: bridge
+
+services:
+  # [1/2] Oracle Database Free 23ai 본체 (gvenzl/oracle-free, regular 이미지)
+  # - 운영(19c Non-CDB)과 달리 CDB 구조: 업무 스키마는 PDB(FREEPDB1)에 생성
+  # - regular 이미지 사용: slim 이미지는 Spatial(SDO_GEOMETRY, SDO_UTIL)이 제거되어 사용 불가
+  # - amd64/arm64 멀티 아키텍처 → Apple Silicon에서도 에뮬레이션 없이 동작
+  # - 데이터는 named volume(oracle-free-data)에 저장 → 권한(UID) 사전 준비 불필요
+  # - Free 에디션 제한: CPU 2, 메모리 2GB, 사용자 데이터 12GB (데모용으로 충분)
+  oracle19c-kcd:
+    image: gvenzl/oracle-free:23.26.4
+    container_name: oracle19c-kcd
+    environment:
+      - TZ=Asia/Seoul
+      - ORACLE_PASSWORD=  # SYS/SYSTEM 비밀번호 (최초 기동 시에만 적용)
+    volumes:
+      - oracle-free-data:/opt/oracle/oradata
+    ports:
+      - '127.0.0.1:11521:1521'  # 루프백만 (외부 공개 금지)
+    networks:
+      - innopam-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # [2/2] Oracle DB 초기화 (스키마/데이터 적재)
+  # - oracle19c-kcd healthcheck 통과 후 init-oracle.sh 실행
+  # - ORACLE_SID 에 PDB 서비스명(FREEPDB1)을 넣어 스크립트 수정 없이 PDB에 접속
+  oracle19c-kcd-init:
+    image: gvenzl/oracle-free:23.26.4
+    container_name: oracle19c-kcd-init
+    depends_on:
+      oracle19c-kcd:
+        condition: service_healthy
+    environment:
+      - ORACLE_HOST=oracle19c-kcd
+      - ORACLE_PORT=1521
+      - ORACLE_SID=FREEPDB1
+      - ORACLE_PWD=
+    volumes:
+      - ./oracle19c/init:/init-scripts:ro
+      - ../../db-migrations/oracle:/db-migrations/oracle:ro
+    networks:
+      - innopam-network
+    restart: "on-failure:30"
+    entrypoint: /bin/bash
+    command: /init-scripts/init-oracle.sh
+
+  # [1/2] PostgreSQL 17 DB 본체
+  postgres17-kcd:
+    image: postgis/postgis:17-3.5
+    container_name: postgres17-kcd
+    environment:
+      - TZ=Asia/Seoul
+      - POSTGRES_DB=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=
+      - POSTGRES_INITDB_ARGS="--encoding=UTF-8"
+      - ALLOW_IP_RANGE="0.0.0.0/0"
+    volumes:
+      - ./postgres17/data:/var/lib/postgresql/data
+    ports:
+      - '127.0.0.1:15432:5432'  # 루프백만 (외부 공개 금지)
+    networks:
+      - innopam-network
+    restart: "on-failure:5"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    mem_limit: 50g
+    pids_limit: 100
+    shm_size: '1gb'
+
+  # [2/2] PostgreSQL DB 초기화 (스키마/데이터 적재)
+  # - postgres17-kcd 가 healthcheck 통과(pg_isready) 후 init-postgres.sh 실행
+  # - db-migrations/postgres 의 마이그레이션 스크립트를 순서대로 실행
+  # - 실패 시 최대 30회 재시도
+  postgres17-kcd-init:
+    image: postgis/postgis:17-3.5
+    container_name: postgres17-kcd-init
+    depends_on:
+      postgres17-kcd:
+        condition: service_healthy  # healthcheck 통과 후 기동
+    environment:
+      - PGHOST=postgres17-kcd
+      - PGPORT=5432
+      - PGUSER=postgres
+      - PGPASSWORD=
+    volumes:
+      - ./postgres17/init:/init-scripts:ro
+      - ./postgres17/initdb:/initdb-scripts:ro
+      - ../../db-migrations/postgres:/db-migrations/postgres:ro
+    networks:
+      - innopam-network
+    restart: "on-failure:30"
+    entrypoint: /bin/bash
+    command: /init-scripts/init-postgres.sh
+
+volumes:
+  oracle-free-data:

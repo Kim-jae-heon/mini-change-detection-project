@@ -1,0 +1,41 @@
+<configuration>
+	<property name="APP_NAME" value="kcd-cdi-be" />
+	<property name="LOG_PATH" value="logs" />
+	<Property name="FILE_CHARSET" value="UTF-8" />
+	<Property name="STDOUT_CHARSET" value="MS949"/>
+
+	<appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+		<file>${LOG_PATH}/app.log</file>
+		<rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+			<fileNamePattern>${LOG_PATH}/app.%d{yyyy-MM-dd}.log</fileNamePattern>
+			<maxHistory>30</maxHistory>
+		</rollingPolicy>
+		<encoder>
+			<charset>${FILE_CHARSET}</charset>
+			<pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [${APP_NAME}][%-22.22thread] [%36.36logger{36}] : %msg%n</pattern>
+		</encoder>
+	</appender>
+
+	<appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+		<encoder>
+			<charset>${STDOUT_CHARSET}</charset>
+			<pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %highlight(%-5level) [${APP_NAME}] [%-20.20thread] [%cyan(%30.30logger{30})] : %msg%n</pattern>
+		</encoder>
+		<target>System.out</target>
+		<withJansi>false</withJansi>
+	</appender>
+
+	<!-- <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+		<encoder>
+			<pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+		</encoder>
+		<target>System.err</target>
+		<withJansi>false</withJansi>
+	</appender> -->
+
+	<root level="INFO">
+		<appender-ref ref="FILE" />
+		<appender-ref ref="STDOUT" />
+		<!-- <appender-ref ref="STDERR" /> -->
+	</root>
+</configuration>

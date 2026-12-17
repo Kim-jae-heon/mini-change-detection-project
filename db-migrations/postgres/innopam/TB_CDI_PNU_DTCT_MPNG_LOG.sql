@@ -1,0 +1,27 @@
+CREATE TABLE TB_CDI_PNU_DTCT_MPNG_LOG (
+	srno				BIGSERIAL			NOT NULL,
+	chn_dtct_mst_id		BIGINT					NULL,
+	chn_dtct_cont_id	BIGINT					NULL,
+	chn_dtct_objt_id	BIGINT					NULL,
+	cprs_yr 			VARCHAR(4) 			NOT NULL,
+	crtr_yr				VARCHAR(4)			NOT NULL,
+	chn_dtct_sno		VARCHAR(3)				NULL,
+	mpqd_no				VARCHAR(10)				NULL,
+	err_cd				VARCHAR(2)				NULL,
+	err_msg				VARCHAR(1000)			NULL,
+	crt_dt				TIMESTAMP			NOT NULL,
+	CONSTRAINT pk_TB_CDI_PNU_DTCT_MPNG_LOG 		PRIMARY KEY (srno)
+);
+
+COMMENT ON TABLE  TB_CDI_PNU_DTCT_MPNG_LOG 						IS 'CDI-PNU탐지맵핑로그';
+COMMENT ON COLUMN TB_CDI_PNU_DTCT_MPNG_LOG.srno 				IS '일련번호';
+COMMENT ON COLUMN TB_CDI_PNU_DTCT_MPNG_LOG.chn_dtct_mst_id		IS '변화탐지마스터ID';
+COMMENT ON COLUMN TB_CDI_PNU_DTCT_MPNG_LOG.chn_dtct_cont_id		IS '변화탐지콘텐츠ID';
+COMMENT ON COLUMN TB_CDI_PNU_DTCT_MPNG_LOG.chn_dtct_objt_id		IS '변화탐지객체ID';
+COMMENT ON COLUMN TB_CDI_PNU_DTCT_MPNG_LOG.cprs_yr				IS '비교연도';
+COMMENT ON COLUMN TB_CDI_PNU_DTCT_MPNG_LOG.crtr_yr				IS '기준년도';
+COMMENT ON COLUMN TB_CDI_PNU_DTCT_MPNG_LOG.chn_dtct_sno			IS '변화탐지순번';
+COMMENT ON COLUMN TB_CDI_PNU_DTCT_MPNG_LOG.mpqd_no				IS '도곽번호';
+COMMENT ON COLUMN TB_CDI_PNU_DTCT_MPNG_LOG.err_cd 				IS '오류코드';
+COMMENT ON COLUMN TB_CDI_PNU_DTCT_MPNG_LOG.err_msg				IS '오류메시지';
+COMMENT ON COLUMN TB_CDI_PNU_DTCT_MPNG_LOG.crt_dt				IS '생성일시';

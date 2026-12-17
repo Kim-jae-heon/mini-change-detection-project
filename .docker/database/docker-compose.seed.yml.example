@@ -1,0 +1,75 @@
+networks:
+  innopam-network:
+    name: innopam-network
+    external: true
+
+services:
+  # LRM 지적도 → Oracle GIS.V_LP_PA_CBND_LX 시드
+  # - lrm.shp를 미리 변환한 SQL(seed-V_LP_PA_CBND_LX.sql)을 oracle 이미지의 sqlplus로 적재
+  #   (Python 이미지는 Apple Silicon Docker에서 oracledb·shapely 네이티브 모듈이 SIGILL(132)로 죽어 사용하지 않음)
+  # - WKT가 길어(최대 7만 자) 필지마다 CLOB을 조각으로 이어 붙이는 PL/SQL 블록으로 INSERT
+  # - 멱등성: SQL 내부에서 전체 DELETE 후 INSERT
+  oracle-seed-lrm:
+    image: gvenzl/oracle-free:23.26.4
+    container_name: oracle-seed-lrm
+    environment:
+      - ORACLE_HOST=oracle19c-kcd
+      - ORACLE_PORT=1521
+      - ORACLE_SID=FREEPDB1
+      - ORACLE_PWD=
+      - ORACLE_USER=gis
+      - ORACLE_PASS=
+    volumes:
+      - ../seed/dev/lrm-seed:/seed-data:ro
+    networks:
+      - innopam-network
+    restart: "on-failure:30"
+    entrypoint: /bin/bash
+    command: >
+      -c '
+      echo "Oracle 대기 중...";
+      until sqlplus -s "sys/$${ORACLE_PWD}@//$${ORACLE_HOST}:$${ORACLE_PORT}/$${ORACLE_SID}" as sysdba <<< "SELECT 1 FROM DUAL; EXIT;" 2>&1 | grep -q "1"; do
+        sleep 10;
+      done;
+      echo "테이블스페이스 쿼터 설정...";
+      printf "ALTER USER $${ORACLE_USER} QUOTA UNLIMITED ON USERS;\nEXIT;\n" \
+        | sqlplus -s "sys/$${ORACLE_PWD}@//$${ORACLE_HOST}:$${ORACLE_PORT}/$${ORACLE_SID}" as sysdba;
+      echo "V_LP_PA_CBND_LX 시드 실행 (2,745필지, 1~2분)...";
+      { cat /seed-data/seed-V_LP_PA_CBND_LX.sql; echo; echo "EXIT;"; } \
+        | sqlplus -s "$${ORACLE_USER}/\"$${ORACLE_PASS}\"@//$${ORACLE_HOST}:$${ORACLE_PORT}/$${ORACLE_SID}";
+      '
+
+  # NGNP.TB_RLA_LDGR_BAS 더미 시드
+  # - oracle19c 이미지의 sqlplus 사용
+  # - 멱등성: SQL 내부에서 DELETE 후 INSERT
+  # - 실패 시 최대 30회 재시도 (Oracle/테이블 준비 대기)
+  oracle-seed-ldgr:
+    image: gvenzl/oracle-free:23.26.4
+    container_name: oracle-seed-ldgr
+    environment:
+      - ORACLE_HOST=oracle19c-kcd
+      - ORACLE_PORT=1521
+      - ORACLE_SID=FREEPDB1
+      - ORACLE_PWD=
+      - ORACLE_USER=ngnp
+      - ORACLE_PASS=
+    volumes:
+      - ../seed/dev/ldgr-seed:/seed-data:ro
+    networks:
+      - innopam-network
+    restart: "on-failure:30"
+    entrypoint: /bin/bash
+    command: >
+      -c '
+      echo "Oracle 대기 중...";
+      until sqlplus -s "sys/$${ORACLE_PWD}@//$${ORACLE_HOST}:$${ORACLE_PORT}/$${ORACLE_SID}" as sysdba <<< "SELECT 1 FROM DUAL; EXIT;" 2>&1 | grep -q "1"; do
+        sleep 10;
+      done;
+      echo "Oracle 준비 완료. 테이블스페이스 쿼터 설정...";
+      printf "ALTER USER $${ORACLE_USER} QUOTA UNLIMITED ON USERS;\nEXIT;\n" \
+        | sqlplus -s "sys/$${ORACLE_PWD}@//$${ORACLE_HOST}:$${ORACLE_PORT}/$${ORACLE_SID}" as sysdba;
+      echo "TB_RLA_LDGR_BAS 시드 실행...";
+      { echo "WHENEVER SQLERROR CONTINUE"; cat /seed-data/seed-TB_RLA_LDGR_BAS.sql; echo; echo "EXIT;"; } \
+        | sqlplus -s "$${ORACLE_USER}/\"$${ORACLE_PASS}\"@//$${ORACLE_HOST}:$${ORACLE_PORT}/$${ORACLE_SID}";
+      echo "TB_RLA_LDGR_BAS 시드 완료.";
+      '

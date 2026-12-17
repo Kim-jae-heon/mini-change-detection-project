@@ -1,0 +1,270 @@
+{
+ "type": "FeatureCollection",
+ "name": "demo-r1_00000001",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::5186"
+  }
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-01-001",
+    "map_id": "00000001",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 1033.48,
+    "class": "land->land",
+    "cd_prob": 0.9612,
+    "before_c": "land",
+    "before_p": 0.754,
+    "after_c": "land",
+    "after_p": 0.6188
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150270.437,
+       101110.862
+      ],
+      [
+       150302.92,
+       101110.862
+      ],
+      [
+       150302.92,
+       101142.678
+      ],
+      [
+       150270.437,
+       101142.678
+      ],
+      [
+       150270.437,
+       101110.862
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-01-002",
+    "map_id": "00000001",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 45.59,
+    "class": "building->road",
+    "cd_prob": 0.8298,
+    "before_c": "building",
+    "before_p": 0.9548,
+    "after_c": "road",
+    "after_p": 0.6837
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150303.292,
+       101156.73
+      ],
+      [
+       150310.354,
+       101156.73
+      ],
+      [
+       150310.354,
+       101163.185
+      ],
+      [
+       150303.292,
+       101163.185
+      ],
+      [
+       150303.292,
+       101156.73
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-01-003",
+    "map_id": "00000001",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 105.64,
+    "class": "building->forest",
+    "cd_prob": 0.7705,
+    "before_c": "building",
+    "before_p": 0.6939,
+    "after_c": "forest",
+    "after_p": 0.8149
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150318.875,
+       101160.291
+      ],
+      [
+       150329.389,
+       101160.291
+      ],
+      [
+       150329.389,
+       101170.339
+      ],
+      [
+       150318.875,
+       101170.339
+      ],
+      [
+       150318.875,
+       101160.291
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-01-004",
+    "map_id": "00000001",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 88.45,
+    "class": "field->solar",
+    "cd_prob": 0.8236,
+    "before_c": "field",
+    "before_p": 0.9695,
+    "after_c": "solar",
+    "after_p": 0.8459
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150323.97,
+       101222.6
+      ],
+      [
+       150333.2,
+       101222.6
+      ],
+      [
+       150333.2,
+       101232.184
+      ],
+      [
+       150323.97,
+       101232.184
+      ],
+      [
+       150323.97,
+       101222.6
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-01-005",
+    "map_id": "00000001",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 49.33,
+    "class": "field->field",
+    "cd_prob": 0.8278,
+    "before_c": "field",
+    "before_p": 0.7547,
+    "after_c": "field",
+    "after_p": 0.9807
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150330.274,
+       101147.527
+      ],
+      [
+       150337.411,
+       101147.527
+      ],
+      [
+       150337.411,
+       101154.438
+      ],
+      [
+       150330.274,
+       101154.438
+      ],
+      [
+       150330.274,
+       101147.527
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-01-006",
+    "map_id": "00000001",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 98.66,
+    "class": "field->land",
+    "cd_prob": 0.929,
+    "before_c": "field",
+    "before_p": 0.7129,
+    "after_c": "land",
+    "after_p": 0.6563
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150331.257,
+       101110.7
+      ],
+      [
+       150341.609,
+       101110.7
+      ],
+      [
+       150341.609,
+       101120.23
+      ],
+      [
+       150331.257,
+       101120.23
+      ],
+      [
+       150331.257,
+       101110.7
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

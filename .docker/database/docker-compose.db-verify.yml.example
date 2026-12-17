@@ -1,0 +1,57 @@
+# DB 스키마 검증 Compose
+# - docker-compose.databases.yml 로 실행된 Oracle/PostgreSQL 컨테이너에 접속하여
+#   db-migrations 의 마이그레이션이 정상 적용되었는지 확인
+#
+# 사전 조건:
+#   docker-compose.databases.yml 이 실행 중이어야 함 (innopam-network 존재 필요)
+#
+# 실행:
+#   docker compose -f docker-compose.db-verify.yml up --abort-on-container-exit
+#
+# 결과:
+#   [ PASS ] / [ FAIL ] 로 각 객체(USER/TABLE/VIEW) 존재 여부 출력
+#   FAIL 이 하나라도 있으면 컨테이너 exit code 1 로 종료
+
+networks:
+  innopam-network:
+    external: true  # docker-compose.databases.yml 에서 생성된 네트워크 재사용
+
+services:
+  # Oracle 스키마 검증
+  # - db-migrations/oracle 하위 디렉토리를 스캔
+  # - USER / TABLE / VIEW 존재 여부 확인
+  oracle19c-kcd-verify:
+    image: gvenzl/oracle-free:23.26.4
+    container_name: oracle19c-kcd-verify
+    environment:
+      - ORACLE_HOST=oracle19c-kcd
+      - ORACLE_PORT=1521
+      - ORACLE_SID=FREEPDB1
+      - ORACLE_PWD=
+    volumes:
+      - ./oracle19c/check:/check-scripts:ro
+      - ../../db-migrations/oracle:/db-migrations/oracle:ro
+    networks:
+      - innopam-network
+    entrypoint: /bin/bash
+    command: /check-scripts/check-oracle.sh
+
+  # PostgreSQL 스키마 검증
+  # - db-migrations/postgres 하위 디렉토리를 스캔
+  # - .db 파일로 대상 DB 결정 후 테이블 존재 여부 확인
+  # - 복합 SQL 파일은 CREATE TABLE 구문 파싱으로 테이블명 추출
+  postgres17-kcd-verify:
+    image: postgis/postgis:17-3.5
+    container_name: postgres17-kcd-verify
+    environment:
+      - PGHOST=postgres17-kcd
+      - PGPORT=5432
+      - PGUSER=postgres
+      - PGPASSWORD=
+    volumes:
+      - ./postgres17/check:/check-scripts:ro
+      - ../../db-migrations/postgres:/db-migrations/postgres:ro
+    networks:
+      - innopam-network
+    entrypoint: /bin/bash
+    command: /check-scripts/check-postgres.sh

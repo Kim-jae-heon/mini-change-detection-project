@@ -1,0 +1,35 @@
+CREATE TABLE TB_CDI_CHN_DTCT_UPLOAD_LOG (
+	srno				BIGSERIAL					NOT NULL,
+	chn_dtct_mst_id		BIGINT						NOT NULL,
+	cprs_yr 			VARCHAR(4) 					NOT NULL,
+	crtr_yr				VARCHAR(4)					NOT NULL,
+	chn_dtct_sno		VARCHAR(3)					NOT NULL,
+	upld_dt				TIMESTAMP						NULL,
+	upld_stat			VARCHAR(10)						NULL,
+	upld_pgrt			NUMERIC(3)						NULL,
+	upld_bgng_dt		VARCHAR(8)						NULL,
+	upld_end_dt			VARCHAR(8)						NULL,
+	err_cd				VARCHAR(2)						NULL,
+	err_msg				VARCHAR(1000)					NULL,
+	crt_dt				TIMESTAMP					NOT NULL,
+	crt_epno			VARCHAR(6)					NOT NULL,
+	crt_ip				VARCHAR(15)					NOT NULL,
+	CONSTRAINT pk_TB_CDI_CHN_DTCT_UPLOAD_LOG 			PRIMARY KEY (srno)
+);
+
+COMMENT ON TABLE  TB_CDI_CHN_DTCT_UPLOAD_LOG 					IS '탐지업로드로그';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.srno 				IS '일련번호';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.chn_dtct_mst_id	IS '변화탐지마스터ID';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.cprs_yr			IS '비교연도';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.crtr_yr			IS '기준년도';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.chn_dtct_sno		IS '변화탐지순번';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.upld_dt 			IS '업로드일시';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.upld_stat			IS '업로드상태';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.upld_pgrt			IS '업로드진행률';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.upld_bgng_dt		IS '업로드시작일';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.upld_end_dt		IS '업로드종료일';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.err_cd				IS '오류코드';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.err_msg			IS '오류메시지';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.crt_dt 			IS '생성일시';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.crt_epno			IS '생성사원번호';
+COMMENT ON COLUMN TB_CDI_CHN_DTCT_UPLOAD_LOG.crt_ip 			IS '생성IP';

@@ -1,0 +1,53 @@
+server:
+    port: 8190
+---
+spring:
+    config:
+        activate:
+            on-profile: dev
+    datasource:
+        base:
+            driver-class-name: net.sf.log4jdbc.sql.jdbcapi.DriverSpy
+            jdbc-url: ""
+            username: ""
+        # Oracle Free(23ai)는 PDB 서비스명으로 접속 (SID 형식 ':orcl' 불가)
+        #   예: jdbc:log4jdbc:oracle:thin:@//localhost:11521/FREEPDB1
+        oracle19c:
+            driver-class-name: net.sf.log4jdbc.sql.jdbcapi.DriverSpy
+            jdbc-url: ""
+            username: ""
+            password: ""
+        oracle19c-lrm:
+            driver-class-name: net.sf.log4jdbc.sql.jdbcapi.DriverSpy
+            jdbc-url: ""
+            username: ""
+            password: ""
+        postgres17:
+            driver-class-name: net.sf.log4jdbc.sql.jdbcapi.DriverSpy
+            jdbc-url: ""
+            username: ""
+            password: ""
+        kamco-cds:
+            driver-class-name: net.sf.log4jdbc.sql.jdbcapi.DriverSpy
+            jdbc-url: ""
+            username: ""
+            password: ""
+---
+logging:
+    level:
+        root: info
+        jdbc:
+            sqlonly: info
+            resultsettable: info
+            sqltiming: off
+            audit: off
+            resultset: off
+        log4jdbc.log4j2: warn
+        connection: off
+---
+app:
+    config:
+        # be-env-json: ./env/be/env.json            # for prd
+        be-env-json: ""   # 예: ./config/env.json
+        sys-root: ""
+---

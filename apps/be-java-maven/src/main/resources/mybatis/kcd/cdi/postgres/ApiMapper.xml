@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.innopam.kcd.cdi.mapper.postgres.ApiMapper">
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<update id="apiLogInsert" parameterType="com.innopam.kcd.cdi.entity.EntityApiLog">
+INSERT INTO tb_cdi_api_log (
+		api_id
+	,	api_pth
+	,	api_parm
+	,	err_cd
+	,	err_msg
+	,	crt_dt, crt_epno, crt_ip
+) VALUES (
+		#{apiId}
+	,	#{apiPth}
+	,	SUBSTRING(#{apiParm}, 1, 900)
+	,	#{errCd}
+	,	SUBSTRING(#{errMsg}, 1, 900)
+	,	now()
+	,	SUBSTRING(COALESCE(#{crtEpno}, 'SYSTEM'), 1, 6)
+	,	COALESCE(#{crtIp}, '172.16.4.56')
+)
+	</update>
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+</mapper>

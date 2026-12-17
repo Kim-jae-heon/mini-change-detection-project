@@ -1,0 +1,626 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.innopam.kcd.cdi.mapper.postgres.ChnMapper">
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<select id="getChnDtctMstId" parameterType="String" resultType="String">
+SELECT
+		chn_dtct_mst_id		AS chnDtctMstId
+FROM	tb_cdi_chn_dtct_mst
+WHERE	1=1
+<if test="cprsYr != null and cprsYr != '' and crtrYr != null and crtrYr != '' and chnDtctSno != null and chnDtctSno != '' ">
+	AND cprs_yr			= #{cprsYr}
+	AND crtr_yr			= #{crtrYr}
+	AND chn_dtct_sno	= #{chnDtctSno}
+</if>
+<if test="chnDtctId		!= null and chnDtctId		!= '' ">AND chn_dtct_id		= #{chnDtctId}				</if>
+	</select>
+
+	<select id="getChnDtctId" parameterType="String" resultType="String">
+SELECT
+		chn_dtct_id			AS chnDtctId
+FROM	tb_cdi_chn_dtct_mst
+WHERE	1=1
+<if test="chnDtctMstId	!= null and chnDtctMstId	!= '' ">AND chn_dtct_mst_id = #{chnDtctMstId}::numeric	</if>
+<if test="cprsYr != null and cprsYr != '' and crtrYr != null and crtrYr != '' and chnDtctSno != null and chnDtctSno != '' ">
+	AND cprs_yr			= #{cprsYr}
+	AND crtr_yr			= #{crtrYr}
+	AND chn_dtct_sno	= #{chnDtctSno}
+</if>
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<select id="getLatestActiveChnDtctId" parameterType="Map" resultType="String">
+SELECT chn_dtct_id
+FROM tb_cdi_chn_dtct_mst
+WHERE cprs_yr = #{cprsYr}
+  AND crtr_yr = #{crtrYr}
+  AND del_yn = 'N'
+ORDER BY chn_dtct_sno::integer DESC, chn_dtct_mst_id DESC
+LIMIT 1
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<select id="chnDetectMastSelectLatest" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityChnDetectMast">
+SELECT
+		chn_dtct_mst_id		AS chnDtctMstId
+	,	cprs_yr				AS cprsYr
+	,	crtr_yr				AS crtrYr
+	,	chn_dtct_sno		AS chnDtctSno
+	,	chn_dtct_id			AS chnDtctId
+	,	prev_chn_dtct_id		AS prevChnDtctId
+	,	chn_dtct_cnt		AS chnDtctCnt
+	,	rlb_dtct_cnt		AS rlbDtctCnt
+	,	pnu_mpng_cnt		AS pnuMpngCnt
+	,	lrm_sync_ymd		AS lrmSyncYmd
+	,	path_nm				AS pathNm
+	,	is_nationwide		AS isNationwide
+	,	rmk					AS rmk
+	,	crt_dt				AS crtDt
+	,	crt_epno			AS crtEpno
+	,	crt_ip				AS crtIp
+	,	chg_dt				AS chgDt
+	,	chg_epno			AS chgEpno
+	,	chg_ip				AS chgIp
+	,	del_yn				AS delYn
+FROM (
+    SELECT *,
+        ROW_NUMBER() OVER (
+            PARTITION BY cprs_yr, crtr_yr 
+            ORDER BY LPAD(chn_dtct_sno, 10, '0') DESC
+        ) AS rn
+    FROM tb_cdi_chn_dtct_mst
+) t
+WHERE t.rn = 1
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<select id="chnDetectMastSelect" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityChnDetectMast">
+SELECT
+		chn_dtct_mst_id		AS chnDtctMstId
+	,	cprs_yr				AS cprsYr
+	,	crtr_yr				AS crtrYr
+	,	chn_dtct_sno		AS chnDtctSno
+	,	chn_dtct_id			AS chnDtctId
+	,	prev_chn_dtct_id		AS prevChnDtctId
+	,	chn_dtct_cnt		AS chnDtctCnt
+	,	rlb_dtct_cnt		AS rlbDtctCnt
+	,	pnu_mpng_cnt		AS pnuMpngCnt
+	,	lrm_sync_ymd		AS lrmSyncYmd
+	,	path_nm				AS pathNm
+	,	is_nationwide		AS isNationwide
+	,	rmk					AS rmk
+	,	crt_dt				AS crtDt
+	,	crt_epno			AS crtEpno
+	,	crt_ip				AS crtIp
+	,	chg_dt				AS chgDt
+	,	chg_epno			AS chgEpno
+	,	chg_ip				AS chgIp
+	,	del_yn				AS delYn
+FROM	tb_cdi_chn_dtct_mst
+WHERE	1=1
+<if test="chnDtctMstId	!= null and chnDtctMstId	!= '' ">AND chn_dtct_mst_id = #{chnDtctMstId}::numeric	</if>
+<if test="cprsYr		!= null and cprsYr			!= '' ">AND cprs_yr			= #{cprsYr}					</if>
+<if test="crtrYr		!= null and crtrYr			!= '' ">AND crtr_yr			= #{crtrYr}					</if>
+<if test="chnDtctSno	!= null and chnDtctSno		!= '' ">AND chn_dtct_sno	= #{chnDtctSno}				</if>
+<if test="chnDtctId		!= null and chnDtctId		!= '' ">AND chn_dtct_id		= #{chnDtctId}				</if>
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<!-- ==================================================================================================== -->
+
+	<insert id="chnDetectMastInsert" parameterType="com.innopam.kcd.cdi.entity.EntityChnDetectMast" useGeneratedKeys="true" keyProperty="chnDtctMstId">
+INSERT
+INTO	tb_cdi_chn_dtct_mst (
+		cprs_yr, crtr_yr, chn_dtct_sno
+	,	chn_dtct_id
+	,	prev_chn_dtct_id
+	,	chn_dtct_cnt
+	,	rlb_dtct_cnt
+	,	pnu_mpng_cnt
+	,	lrm_sync_ymd
+	,	path_nm
+	,	is_nationwide
+	,	rmk
+	,	crt_dt, crt_epno, crt_ip
+	,	chg_dt, chg_epno, chg_ip
+) VALUES (
+		#{cprsYr}, #{crtrYr}, #{chnDtctSno}
+	,	#{chnDtctId}
+	,	#{prevChnDtctId, jdbcType=VARCHAR}
+	,	#{chnDtctCnt}::numeric
+	,	#{rlbDtctCnt}::numeric
+	,	#{pnuMpngCnt}::numeric
+	,	#{lrmSyncYmd}
+	,	#{pathNm}
+	,	#{isNationwide}
+	,	#{rmk}
+	,	now(), #{crtEpno}, #{crtIp}
+	,	now(), #{chgEpno}, #{chgIp}
+)
+RETURNING chn_dtct_mst_id;
+	</insert>
+
+	<!-- ==================================================================================================== -->
+
+	<update id="chnDetectMastUpdateChnDtctCnt" parameterType="String">
+UPDATE	tb_cdi_chn_dtct_mst
+SET
+		chn_dtct_cnt	= (
+			SELECT	count(*)
+			FROM	tb_cdi_chn_dtct_cont_partition
+			WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+		)
+WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	</update>
+
+	<update id="chnDetectMastUpdateRlbDtctCnt" parameterType="String">
+UPDATE	tb_cdi_chn_dtct_mst
+SET
+		rlb_dtct_cnt	= (
+			SELECT	count(*)
+			FROM	TB_RLB_CHN_DTCT_LST
+			WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+		)
+WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	</update>
+
+	<!-- ==================================================================================================== -->
+
+	<update id="chnDetectMastUpdatePnuMpngCnt" parameterType="String">
+UPDATE	tb_cdi_chn_dtct_mst
+SET
+		pnu_mpng_cnt	= (
+			SELECT	count(*)
+			FROM	tb_cdi_pnu_dtct_mpng_partition
+			WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+		)
+WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	</update>
+
+	<!-- ==================================================================================================== -->
+
+	<delete id="chnDetectMastRemove" parameterType="String">
+DELETE
+FROM	tb_cdi_chn_dtct_mst
+WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	</delete>
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<select id="chnDetectMastExcnSelect" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityChnDetectMastExcn">
+SELECT
+		e.srno				AS srno
+	,	e.chn_dtct_mst_id	AS chnDtctMstId
+	,	e.excn_step_cd		AS excnStepCd
+	,	e.excn_step			AS excnStep
+	,	e.excn_end_dt		AS excnEndDt
+	,	e.excn_pgrt			AS excnPgrt
+	,	e.err_cd			AS errCd
+	,	e.err_msg			AS errMsg
+	,	e.crt_dt			AS crtDt
+FROM	tb_cdi_chn_dtct_mst_excn e
+WHERE	1=1
+	AND e.chn_dtct_mst_id = #{chnDtctMstId}::numeric
+<if test="excnStepCd	!= null and excnStepCd	!= '' ">AND e.excn_step_cd	= #{excnStepCd}	</if>
+<if test="excnStep		!= null and excnStep	!= '' ">AND e.excn_step		= #{excnStep}	</if>
+ORDER BY crt_dt DESC
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<insert id="chnDetectMastExcnInsert" parameterType="com.innopam.kcd.cdi.entity.EntityChnDetectMastExcn">
+INSERT INTO tb_cdi_chn_dtct_mst_excn (
+		chn_dtct_mst_id
+	,	excn_step_cd
+	,	excn_step
+	,	excn_pgrt
+	,	crt_dt
+) VALUES (
+		#{chnDtctMstId}::numeric
+	,	#{excnStepCd}
+	,	#{excnStep}
+	,	#{excnPgrt}::numeric
+	,	now()
+)
+	</insert>
+
+	<!-- ==================================================================================================== -->
+
+	<insert id="chnDetectMastExcnInsertError" parameterType="com.innopam.kcd.cdi.entity.EntityChnDetectMastExcn">
+INSERT INTO tb_cdi_chn_dtct_mst_excn (
+		chn_dtct_mst_id
+	,	excn_step_cd
+	,	excn_step
+	,	excn_pgrt
+	,	err_cd
+	,	err_msg
+	,	crt_dt
+) VALUES (
+		#{chnDtctMstId}::numeric
+	,	#{excnStepCd}
+	,	#{excnStep}
+	,	#{excnPgrt}::numeric
+	,	#{errCd}
+	,	#{errMsg}
+	,	now()
+)
+	</insert>
+
+	<!-- ==================================================================================================== -->
+
+	<delete id="chnDetectMastExcnRemove" parameterType="String">
+DELETE
+FROM	tb_cdi_chn_dtct_mst_excn
+WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	AND excn_step_cd	&gt;= #{excnStepCd}
+	</delete>
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<update id="chnDetectContPartitionCreate" parameterType="String">
+CREATE TABLE IF NOT EXISTS	tb_cdi_chn_dtct_cont_partition_${chnDtctMstId}
+PARTITION OF 				tb_cdi_chn_dtct_cont_partition
+FOR VALUES IN (${chnDtctMstId}::numeric);
+	</update>
+
+	<delete id="chnDetectContPartitionRemove" parameterType="String">
+DROP TABLE IF EXISTS	tb_cdi_chn_dtct_cont_partition_${chnDtctMstId}
+	</delete>
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<insert id="chnDetectMastFileInsert" parameterType="com.innopam.kcd.cdi.entity.EntityChnDetectMastFile">
+INSERT
+INTO	tb_cdi_chn_dtct_mst_files (
+		chn_dtct_mst_id
+	,	rslt_pth_nm
+	,	rslt_ext
+	,	rslt_cnt
+	,	err_cd
+	,	err_msg
+	,	crt_dt
+) VALUES (
+		#{chnDtctMstId}::numeric
+	,	#{rsltPthNm}
+	,	#{rsltExt}
+	,	#{rsltCnt}::numeric
+	,	#{errCd}
+	,	#{errMsg}
+	,	now()
+)
+	</insert>
+
+	<!-- ==================================================================================================== -->
+
+	<delete id="chnDetectMastFileRemove" parameterType="String">
+DELETE
+FROM	tb_cdi_chn_dtct_mst_files
+WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+<if test="srno != null and srno != '' ">
+	AND srno = #{srno}::numeric
+</if>
+	</delete>
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<select id="chnDetectContSelect" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityChnDetectCont">
+SELECT
+		chn_dtct_cont_id	AS chnDtctContId
+	,	chn_dtct_mst_id		AS chnDtctMstId
+	,	cprs_yr				AS cprsYr
+	,	crtr_yr				AS crtrYr
+	,	chn_dtct_sno		AS chnDtctSno
+	,	mpqd_no				AS mpqdNo
+	,	chn_dtct_id			AS chnDtctId
+	,	chn_dtct_objt_id	AS chnDtctObjtId
+	,	chn_dtct_polygon	AS chnDtctPolygon
+	,	chn_dtct_sqms		AS chnDtctSqms
+	,	chn_cd				AS chnCd
+	,	chn_dtct_json		AS chnDtctJson
+	,	chn_dtct_prob		AS chnDtctProb
+	,	bf_cls_cd			AS bfClsCd
+	,	bf_cls_prob			AS bfClsProb
+	,	af_cls_cd			AS afClsCd
+	,	af_cls_prob			AS afClsProb
+	,	crt_dt				AS crtDt
+	,	crt_epno			AS crtEpno
+	,	crt_ip				AS crtIp
+	,	del_yn				AS delYn
+FROM	tb_cdi_chn_dtct_cont_partition
+WHERE	1=1
+<if test="chnDtctMstId	!= null and chnDtctMstId	!= '' ">AND chn_dtct_mst_id = #{chnDtctMstId}::numeric</if>
+<if test="chnDtctContId	!= null and chnDtctContId	!= '' ">AND chn_dtct_cont_id	= #{chnDtctContId}::numeric</if>
+<if test="chnDtctId		!= null and chnDtctId		!= '' ">AND chn_dtct_id			= #{chnDtctId}</if>
+<if test="chnDtctObjtId	!= null and chnDtctObjtId	!= '' ">AND chn_dtct_objt_id	= #{chnDtctObjtId}</if>
+<if test="mpqdNo		!= null and mpqdNo			!= '' ">AND mpqd_no				= #{mpqdNo}</if>
+<!-- <if test="limit != null and limit != '' and offset != null and offset != '' "> -->
+LIMIT  #{limit}::numeric
+OFFSET #{offset}::numeric
+<!-- </if> -->
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<select id="chnDetectContSelectByPnu" parameterType="String" resultType="com.innopam.kcd.cdi.entity.EntityChnDetectCont">
+SELECT
+		c.chn_dtct_cont_id	AS chnDtctContId
+	,	c.chn_dtct_mst_id	AS chnDtctMstId
+	,	c.cprs_yr			AS cprsYr
+	,	c.crtr_yr			AS crtrYr
+	,	c.chn_dtct_sno		AS chnDtctSno
+	,	c.mpqd_no			AS mpqdNo
+	,	c.chn_dtct_id		AS chnDtctId
+	,	c.chn_dtct_objt_id	AS chnDtctObjtId
+	,	c.chn_dtct_polygon	AS chnDtctPolygon
+	,	c.chn_dtct_sqms		AS chnDtctSqms
+	,	c.chn_cd			AS chnCd
+	,	c.chn_dtct_json		AS chnDtctJson
+	,	c.chn_dtct_prob		AS chnDtctProb
+	,	c.bf_cls_cd			AS bfClsCd
+	,	c.bf_cls_prob		AS bfClsProb
+	,	c.af_cls_cd			AS afClsCd
+	,	c.af_cls_prob		AS afClsProb
+	,	c.crt_dt			AS crtDt
+	,	c.crt_epno			AS crtEpno
+	,	c.crt_ip			AS crtIp
+	,	c.del_yn			AS delYn
+FROM	tb_cdi_chn_dtct_cont_partition c
+WHERE	1=1
+	AND c.chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	AND c.chn_dtct_cont_id IN (
+		SELECT	chn_dtct_cont_id
+		FROM	tb_cdi_pnu_dtct_mpng_partition
+		WHERE	pnu = #{pnu}
+	)
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<insert id="chnDetectContInsert" parameterType="com.innopam.kcd.cdi.entity.EntityChnDetectCont" useGeneratedKeys="true" keyProperty="chnDtctContId">
+INSERT
+INTO	tb_cdi_chn_dtct_cont_partition (
+		chn_dtct_mst_id
+	,	cprs_yr, crtr_yr, chn_dtct_sno
+	,	mpqd_no
+	,	chn_dtct_id
+	,	chn_dtct_objt_id
+	,	chn_dtct_polygon
+	,	chn_dtct_sqms
+	,	chn_cd
+	,	chn_dtct_json
+	,	chn_dtct_prob
+	,	bf_cls_cd, bf_cls_prob
+	,	af_cls_cd, af_cls_prob
+	,	crt_dt, crt_epno, crt_ip
+) VALUES (
+		#{chnDtctMstId}::numeric
+	,	#{cprsYr}, #{crtrYr}, #{chnDtctSno}
+	,	#{mpqdNo}
+	,	#{chnDtctId}
+	,	#{chnDtctObjtId}
+	,	#{chnDtctPolygon}::geometry
+	,	ST_Area(#{chnDtctPolygon}::geometry)
+	,	#{chnCd}
+	,	#{chnDtctJson}
+	,	#{chnDtctProb}::numeric
+	,	#{bfClsCd}, #{bfClsProb}::numeric
+	,	#{afClsCd}, #{afClsProb}::numeric
+	,	now(), #{crtEpno}, #{crtIp}
+)
+RETURNING chn_dtct_cont_id;
+	</insert>
+
+	<!-- ==================================================================================================== -->
+
+	<insert id="chnDetectContInsertList" parameterType="java.util.List">
+INSERT
+INTO	tb_cdi_chn_dtct_cont_partition (
+		chn_dtct_mst_id
+	,	cprs_yr, crtr_yr, chn_dtct_sno
+	,	mpqd_no
+	,	chn_dtct_id
+	,	chn_dtct_objt_id
+	,	chn_dtct_polygon
+	,	chn_dtct_sqms
+	,	chn_cd
+	,	chn_dtct_json
+	,	chn_dtct_prob
+	,	bf_cls_cd, bf_cls_prob
+	,	af_cls_cd, af_cls_prob
+	,	crt_dt, crt_epno, crt_ip
+) VALUES
+<foreach collection="list" item="record" separator=",">
+	(
+		#{record.chnDtctMstId}::numeric
+	,	#{record.cprsYr}, #{record.crtrYr},	#{record.chnDtctSno}
+	,	#{record.mpqdNo}
+	,	#{record.chnDtctId}
+	,	#{record.chnDtctObjtId}
+	,	#{record.chnDtctPolygon}::geometry
+	,	#{record.chnDtctSqms}::numeric
+	,	#{record.chnCd}
+	,	#{record.chnDtctJson}
+	,	#{record.chnDtctProb}::numeric
+	,	#{record.bfClsCd}, #{record.bfClsProb}::numeric
+	,	#{record.afClsCd}, #{record.afClsProb}::numeric
+	,	now(), #{record.crtEpno}, #{record.crtIp}
+	)
+</foreach>
+	</insert>
+
+	<!-- ==================================================================================================== -->
+
+	<delete id="chnDetectContRemove" parameterType="String">
+DELETE
+FROM	tb_cdi_chn_dtct_cont_partition
+WHERE	1=1
+	AND chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	</delete>
+
+	<!-- ==================================================================================================== -->
+
+	<!-- ==================================================================================================== -->
+
+	<select id="chnDetectContSelectIncludePnu" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityChnDetectCont">
+SELECT
+		c.chn_dtct_cont_id		AS chnDtctContId
+	,	c.chn_dtct_mst_id		AS chnDtctMstId
+	,	c.cprs_yr				AS cprsYr
+	,	c.crtr_yr				AS crtrYr
+	,	c.chn_dtct_sno			AS chnDtctSno
+	,	c.mpqd_no				AS mpqdNo
+	,	c.chn_dtct_id			AS chnDtctId
+	,	c.chn_dtct_objt_id		AS chnDtctObjtId
+	,	c.chn_dtct_polygon		AS chnDtctPolygon
+	,	c.chn_dtct_sqms			AS chnDtctSqms
+	,	c.chn_cd				AS chnCd
+	,	c.chn_dtct_json			AS chnDtctJson
+	,	c.chn_dtct_prob			AS chnDtctProb
+	,	c.bf_cls_cd				AS bfClsCd
+	,	c.bf_cls_prob			AS bfClsProb
+	,	c.af_cls_cd				AS afClsCd
+	,	c.af_cls_prob			AS afClsProb
+	,	p.pnus					AS pnus
+	,	c.crt_dt				AS crtDt
+	,	c.crt_epno				AS crtEpno
+	,	c.crt_ip				AS crtIp
+	,	c.del_yn				AS delYn
+FROM	tb_cdi_chn_dtct_cont_partition c
+		LEFT JOIN (
+			SELECT
+					chn_dtct_mst_id
+				,	chn_dtct_cont_id
+				,	string_agg(pnu, ',' ORDER BY pnu) AS pnus
+			FROM	tb_cdi_pnu_dtct_mpng_partition
+			WHERE	1=1
+<if test="chnDtctMstId	!= null and chnDtctMstId	!= '' ">AND chn_dtct_mst_id = #{chnDtctMstId}::numeric</if>
+<if test="chnDtctContId	!= null and chnDtctContId	!= '' ">AND chn_dtct_cont_id = #{chnDtctContId}::numeric</if>
+			GROUP BY chn_dtct_mst_id, chn_dtct_cont_id
+		) p
+			ON  p.chn_dtct_mst_id	= c.chn_dtct_mst_id
+			AND p.chn_dtct_cont_id	= c.chn_dtct_cont_id
+WHERE	1=1
+	AND c.chn_dtct_mst_id = #{chnDtctMstId}::numeric
+<if test="chnDtctContId	!= null and chnDtctContId	!= '' ">AND c.chn_dtct_cont_id	= #{chnDtctContId}::numeric</if>
+<if test="chnDtctId		!= null and chnDtctId		!= '' ">AND c.chn_dtct_id		= #{chnDtctId}</if>
+<if test="chnDtctObjtId	!= null and chnDtctObjtId	!= '' ">AND c.chn_dtct_objt_id	= #{chnDtctObjtId}</if>
+<if test="mpqdNo		!= null and mpqdNo			!= '' ">AND c.mpqd_no			= #{mpqdNo}</if>
+<!-- <if test="limit != null and limit != '' and offset != null and offset != '' "> -->
+LIMIT  #{limit}::numeric
+OFFSET #{offset}::numeric
+<!-- </if> -->
+	</select>
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<select id="chnDetectCodeSelect" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityChnDetectCode">
+SELECT
+		srno			AS srno
+	,	cls				AS cls
+	,	code			AS code
+	,	code_id			AS codeId
+	,	code_nm			AS codeNm
+	,	code_en			AS codeEn
+	,	rmk				AS rmk
+	,	crt_dt			AS crtDt
+	,	crt_epno		AS crtEpno
+	,	crt_ip			AS crtIp
+FROM	tb_cdi_code
+WHERE	1=1
+<if test="cls		!= null and cls		!= '' ">AND cls		= #{cls}	</if>
+<if test="code		!= null and code	!= '' ">AND code	= #{code}	</if>
+<if test="codeId	!= null and codeId	!= '' ">AND code_id	= #{codeId}	</if>
+	</select>
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<insert id="chnDetectMastMpqdListInsert" parameterType="Map">
+INSERT INTO TB_CDI_CHN_DTCT_MPQD_LST (
+		cprs_yr
+	,	crtr_yr
+	,	chn_dtct_sno
+	,	chn_dtct_mst_id
+	,	mpqd_no
+) VALUES 
+<foreach collection="mpqdNos" item="mpqdNo" separator=",">
+	(
+		#{cprsYr}
+	,	#{crtrYr}
+	,	#{chnDtctSno}
+	,	#{chnDtctMstId}::numeric
+	,	#{mpqdNo}
+	)
+</foreach>
+	</insert>
+
+	<delete id="chnDetectMastMpqdListRemove" parameterType="String">
+DELETE
+FROM	TB_CDI_CHN_DTCT_MPQD_LST
+WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	</delete>
+
+	<select id="getExcludedMpqdNos" parameterType="String" resultType="String">
+SELECT mpqd_no
+FROM tb_cdi_ntnw_mpqd
+WHERE mpqd_no IS NOT NULL
+  AND mpqd_no NOT IN (
+    SELECT mpqd_no
+    FROM TB_CDI_CHN_DTCT_MPQD_LST
+    WHERE chn_dtct_mst_id = #{chnDtctMstId}::numeric
+)
+	</select>
+	
+	<select id="getChnDetectMpqdList" parameterType="String" resultType="String">
+SELECT mpqd_no
+FROM TB_CDI_CHN_DTCT_MPQD_LST
+WHERE chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	</select>
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<insert id="chnDetectMastFailsInsert" parameterType="Map">
+INSERT INTO TB_CDI_CHN_DTCT_FAILS (
+		cprs_yr
+	,	crtr_yr
+	,	chn_dtct_sno
+	,	chn_dtct_mst_id
+	,	mpqd_no
+) VALUES 
+<foreach collection="failures" item="mpqdNo" separator=",">
+	(
+		#{cprsYr}
+	,	#{crtrYr}
+	,	#{chnDtctSno}
+	,	#{chnDtctMstId}::numeric
+	,	#{mpqdNo}
+	)
+</foreach>
+	</insert>
+
+	<delete id="chnDetectMastFailsRemove" parameterType="String">
+DELETE
+FROM	TB_CDI_CHN_DTCT_FAILS
+WHERE	chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	</delete>
+
+	<select id="getChnDetectFailsList" parameterType="String" resultType="String">
+SELECT mpqd_no
+FROM TB_CDI_CHN_DTCT_FAILS
+WHERE chn_dtct_mst_id = #{chnDtctMstId}::numeric
+	</select>
+
+</mapper>

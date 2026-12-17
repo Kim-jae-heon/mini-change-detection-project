@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.innopam.kcd.cdi.mapper.postgres.LrmMapper">
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<select id="getLatestLrmYmd" resultType="String">
+SELECT
+		MAX(lrm_sync_ymd)	AS lrmSyncYmd
+FROM	lrm_mast
+WHERE	del_yn = 'N'
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<select id="lrmMastSelect" parameterType="HashMap" resultType="com.innopam.kcd.cdi.entity.EntityLrmMast">
+SELECT
+		lrm_sync_ymd	AS lrmSyncYmd
+	,	cnt				AS cnt
+	,	total_cnt		AS totalCnt
+	,	synced_cnt		AS syncedCnt
+	,	est_end_dt		AS estEndDt
+	,	sync_status		AS syncStatus
+	,	crt_dt			AS crtDt
+	,	del_yn			AS delYn
+FROM	lrm_mast
+WHERE	1=1
+<if test="lrmSyncYmd != null and lrmSyncYmd != '' ">
+	AND lrm_sync_ymd = #{lrmSyncYmd}
+</if>
+	<!-- AND del_yn = 'N' -->
+ORDER BY lrm_sync_ymd DESC
+<if test="limit != null">
+	LIMIT #{limit}::numeric
+</if>
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<insert id="lrmMastUpsert" parameterType="com.innopam.kcd.cdi.entity.EntityLrmMast">
+INSERT
+INTO	lrm_mast (
+		lrm_sync_ymd
+	,	cnt
+	,	total_cnt
+	,	synced_cnt
+	,	est_end_dt
+	,	sync_status
+	,	crt_dt
+) VALUES (
+		#{lrmSyncYmd}
+	,	#{cnt}::numeric
+	,	#{totalCnt}::numeric
+	,	#{syncedCnt}::numeric
+	,	#{estEndDt}::timestamp
+	,	#{syncStatus}
+	,	now()
+)
+ON CONFLICT (lrm_sync_ymd) DO
+UPDATE
+SET
+		cnt			= EXCLUDED.cnt
+	,	total_cnt	= EXCLUDED.total_cnt
+	,	synced_cnt	= EXCLUDED.synced_cnt
+	,	est_end_dt	= EXCLUDED.est_end_dt
+	,	sync_status	= EXCLUDED.sync_status
+	,	del_yn		= EXCLUDED.del_yn;
+	</insert>
+
+	<!-- ==================================================================================================== -->
+
+	<update id="lrmMastUpdate" parameterType="com.innopam.kcd.cdi.entity.EntityLrmMast">
+UPDATE	lrm_mast
+SET
+		cnt			= #{cnt}::numeric
+	,	total_cnt	= #{totalCnt}::numeric
+	,	synced_cnt	= #{syncedCnt}::numeric
+	,	est_end_dt	= #{estEndDt}::timestamp
+	,	sync_status	= #{syncStatus}
+	,	del_yn		= #{delYn}
+WHERE	lrm_sync_ymd = #{lrmSyncYmd};
+	</update>
+
+	<!-- ==================================================================================================== -->
+
+	<!-- ==================================================================================================== -->
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<update id="lrmContPartitionCreate" parameterType="String">
+CREATE TABLE IF NOT EXISTS	lrm_cont_partition_${lrmSyncYmd}
+PARTITION OF 				lrm_cont_partition
+FOR VALUES IN ('${lrmSyncYmd}');
+	</update>
+
+	<!-- ==================================================================================================== -->
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<!-- ==================================================================================================== -->
+
+	<select id="lrmContSelect" parameterType="HashMap" resultType="com.innopam.kcd.cdi.entity.EntityLrmCont">
+SELECT
+		srno				AS srno
+	,	lrm_sync_ymd		AS lrmSyncYmd
+	,	gid					AS gid
+	,	pnu					AS pnu
+	,	jibun				AS jibun
+	,	insert_dt			AS insertDt
+	,	ST_AsText(shape)	AS shapeText
+	,	shape				AS shape
+FROM	lrm_cont_partition
+WHERE	1=1
+	AND lrm_sync_ymd = #{lrmSyncYmd}
+<if test="pnu != null and pnu != '' ">
+	AND pnu = #{pnu}
+</if>
+<if test="cx != null and cx != '' and cy != null and cy != '' ">
+	AND ST_Contains(shape, ST_GeomFromText('POINT(' || #{cx} || ' ' || #{cy} || ')', 5186))
+</if>
+LIMIT  #{limit}::numeric
+OFFSET #{offset}::numeric
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<select id="lrmContSelectPnu" parameterType="String" resultType="String">
+SELECT
+		pnu					AS pnu
+FROM	lrm_cont_partition
+WHERE	1=1
+	AND lrm_sync_ymd = #{lrmSyncYmd}
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<insert id="lrmContInsert" parameterType="com.innopam.kcd.cdi.entity.EntityLrmCont">
+INSERT
+INTO	lrm_cont_partition (
+	lrm_sync_ymd,
+	gid,
+	pnu,
+	jibun,
+	insert_dt,
+	shape
+) VALUES (
+	#{lrmSyncYmd},
+	#{gid}::numeric,
+	#{pnu},
+	#{jibun},
+	now(),
+	ST_GeomFromText(#{shapeText}, 5186)
+)
+	</insert>
+
+	<!-- ==================================================================================================== -->
+
+	<insert id="lrmContInsertList" parameterType="java.util.List">
+INSERT
+INTO	lrm_cont_partition (
+		lrm_sync_ymd
+	,	gid
+	,	pnu
+	,	jibun
+	,	insert_dt
+	,	shape
+) VALUES
+<foreach collection="list" item="record" separator=",">
+(
+		#{record.lrmSyncYmd}
+	,	#{record.gid}::numeric
+	,	#{record.pnu}
+	,	#{record.jibun}
+	,	now()
+	,	ST_GeomFromText(#{record.shapeText}, 5186)
+)
+</foreach>
+	</insert>
+
+	<!-- ==================================================================================================== -->
+
+	<update id="lrmContRemove" parameterType="String">
+DELETE
+FROM	lrm_cont_partition
+WHERE	lrm_sync_ymd = #{lrmSyncYmd}
+<if test="pnu != null and pnu != '' ">
+	AND pnu = #{pnu}
+</if>
+	</update>
+
+	<!-- ==================================================================================================== -->
+
+	<select id="lrmPnuSelectByCoordinate" parameterType="HashMap" resultType="com.innopam.kcd.cdi.entity.EntityLrmCont">
+SELECT	pnu						AS pnu
+,		jibun					AS jibun
+,		ST_AsGeoJSON(shape)		AS geometry
+FROM	lrm_cont_partition
+WHERE	lrm_sync_ymd = (SELECT MAX(lrm_sync_ymd) FROM lrm_mast WHERE del_yn = 'N' AND sync_status = 'DONE')
+AND		ST_Contains(
+			shape,
+			ST_Transform(ST_SetSRID(ST_Point(#{lon}, #{lat}), 4326), 5186)
+		)
+LIMIT	1
+	</select>
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+</mapper>

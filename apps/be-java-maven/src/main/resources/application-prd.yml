@@ -1,0 +1,61 @@
+server:
+    port: 8080
+    tomcat:
+        # Increase to reduce client-side read timeouts for long-running requests
+        connection-timeout: 300000
+        keep-alive-timeout: 300000
+---
+spring:
+    mvc:
+        async:
+            # Async request timeout (ms)
+            request-timeout: 300000
+---
+spring:
+    config:
+        activate:
+            on-profile: prd
+    datasource:
+        base:
+            driver-class-name: ${DATABASE_DRV}
+            jdbc-url: ${DATABASE_URL}
+            username: ${DATABASE_USR}
+            password: ${DATABASE_PWD}
+        oracle19c:
+            driver-class-name: ${ORA_DATABASE_DRV}
+            jdbc-url: ${ORA_DATABASE_URL}
+            username: ${ORA_DATABASE_USR}
+            password: ${ORA_DATABASE_PWD}
+        oracle19c-lrm:
+            driver-class-name: ${ORA_LRM_DATABASE_DRV}
+            jdbc-url: ${ORA_LRM_DATABASE_URL}
+            username: ${ORA_LRM_DATABASE_USR}
+            password: ${ORA_LRM_DATABASE_PWD}
+        postgres17:
+            driver-class-name: ${PG_DATABASE_DRV}
+            jdbc-url: ${PG_DATABASE_URL}
+            username: ${PG_DATABASE_USR}
+            password: ${PG_DATABASE_PWD}
+        kamco-cds:
+            driver-class-name: ${KAMCO_CDS_DATABASE_DRV}
+            jdbc-url: ${KAMCO_CDS_DATABASE_URL}
+            username: ${KAMCO_CDS_DATABASE_USR}
+            password: ${KAMCO_CDS_DATABASE_PWD}
+---
+logging:
+    level:
+        root: info
+        jdbc:
+            sqlonly: off
+            resultsettable: ${DATABASE_JDBC_LOGGING}
+            sqltiming: ${DATABASE_JDBC_LOGGING}
+            audit: off
+            resultset: off
+        log4jdbc.log4j2: warn
+        connection: off
+---
+app:
+    config:
+        be-env-json: ${BE_ENV_JSON}
+        sys-root: /
+---

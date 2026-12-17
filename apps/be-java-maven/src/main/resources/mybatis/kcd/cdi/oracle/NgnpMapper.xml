@@ -1,0 +1,680 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.innopam.kcd.cdi.mapper.oracle.NgnpMapper">
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<!-- ==================================================================================================== -->
+
+	<!--
+	  국유재산 대장 동기화 대상 (Oracle → PG TB_RLA_LDGR_BAS_CONT)
+	  - 토지대장만: LDGNO 앞 8자리(예: 02196401, 변경 가능) + 9번째 자리 'A'  → SUBSTR(ldgno, 9, 1) = 'A'
+	  - 삭제 대장 제외: del_yn = 'N'
+	  - pnu 기준 1건: 위 조건을 만족하는 대장 중 MIN(ldgno) 1건만 가져온다. (TB_RLB_CHN_DTCT_LST 는 기존대로 pnu 단위)
+	-->
+	<select id="rlaLdgrBasSelect" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityRlaLdgrBasCont">
+SELECT
+		ldgno			as ldgno
+	,	stnt_cd			as stntCd
+	,	ltno_no			as ltnoNo
+	,	pnu				as pnu
+	,	ldgr_sqms		as ldgrSqms
+	,	rdadr			as rdadr
+	,	rdblno			as rdblno
+	,	dtl_rdadr		as dtlRdadr
+	,	rmk				as rmk
+	,	mpqd_no			as mpqdNo
+	,	crt_dt			as crtDt
+	,	crt_epno		as crtEpno
+	,	crt_ip			as crtIp
+	,	chg_dt			as chgDt
+	,	chg_epno		as chgEpno
+	,	chg_ip			as chgIp
+	,	del_yn			as delYn
+FROM (
+    SELECT  A.*
+        ,   ROW_NUMBER() OVER (PARTITION BY pnu ORDER BY ldgno ASC) AS rn
+    FROM    NGNP.TB_RLA_LDGR_BAS A
+    WHERE   pnu IS NOT NULL
+      AND   del_yn = 'N'
+      AND   SUBSTR(ldgno, 9, 1) = 'A'
+)
+WHERE rn = 1
+ORDER BY ldgno
+<if test="limit != null and offset != null">
+OFFSET #{offset} ROWS FETCH NEXT #{limit} ROWS ONLY
+</if>
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<!-- <insert id="rlaLdgrBasInsert" parameterType="com.innopam.kcd.cdi.entity.EntityRlaLdgrBasCont">
+INSERT
+INTO	TB_RLA_LDGR_BAS (
+		ldgno
+	,	pnu
+	,	acnt_div_cd
+	,	crt_dt, crt_epno, crt_ip
+	,	chg_dt, chg_epno, chg_ip
+	,	del_yn
+) VALUES (
+		#{ldgno, 	jdbcType=VARCHAR}
+	,	#{pnu, 		jdbcType=VARCHAR}
+	,	'F'
+	,	SYSDATE, #{crtEpno, jdbcType=VARCHAR}, #{crtIp, jdbcType=VARCHAR}
+	,	SYSDATE, #{chgEpno, jdbcType=VARCHAR}, #{chgIp, jdbcType=VARCHAR}
+	,	#{delYn, 	jdbcType=VARCHAR}
+)
+	</insert> -->
+
+	<!-- ==================================================================================================== -->
+
+	<!-- <insert id="rlaLdgrBasInsertList" parameterType="java.util.List">
+INSERT	ALL
+<foreach collection="list" item="record">
+INTO	TB_RLA_LDGR_BAS (
+		ldgno
+	,	pnu
+	,	acnt_div_cd
+	,	crt_dt, crt_epno, crt_ip
+	,	chg_dt, chg_epno, chg_ip
+	,	del_yn
+) VALUES (
+		#{record.ldgno,	jdbcType=VARCHAR}
+	,	#{record.pnu, 	jdbcType=VARCHAR}
+	,	'F'
+	,	SYSDATE, #{record.crtEpno, jdbcType=VARCHAR}, #{record.crtIp, jdbcType=VARCHAR}
+	,	SYSDATE, #{record.chgEpno, jdbcType=VARCHAR}, #{record.chgIp, jdbcType=VARCHAR}
+	,	#{record.delYn, jdbcType=VARCHAR}
+)
+</foreach>
+SELECT * FROM DUAL
+	</insert> -->
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<!-- ==================================================================================================== -->
+
+	<select id="rlbChnDetectListSelect" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityRlbChnDetectList">
+SELECT
+		pnu_dtct_id			AS pnuDtctId
+	,	pnu					AS pnu
+	,	ldgno				AS ldgno
+	,	lrm_sync_ymd		AS lrmSyncYmd
+	,	pnu_sync_ymd		AS pnuSyncYmd
+	,	mpqd_no				AS mpqdNo
+	,	cprs_yr				AS cprsYr
+	,	crtr_yr				AS crtrYr
+	,	chn_dtct_sno		AS chnDtctSno
+	,	chn_dtct_id			AS chnDtctId
+	,	chn_dtct_mst_id		AS chnDtctMstId
+	,	chn_dtct_objt_id	AS chnDtctObjtId
+	,	chn_dtct_cont_id	AS chnDtctContId
+	,	chn_cd				AS chnCd
+	,	chn_dtct_prob		AS chnDtctProb
+	,	bf_cls_cd			AS bfClsCd
+	,	bf_cls_prob			AS bfClsProb
+	,	af_cls_cd			AS afClsCd
+	,	af_cls_prob			AS afClsProb
+	,	pnu_sqms			AS pnuSqms
+	,	pnu_dtct_sqms		AS pnuDtctSqms
+	,	chn_dtct_sqms		AS chnDtctSqms
+	,	stblt_yn			AS stbltYn
+	,	incy_cd				AS incyCd
+	,	incy_rsn_cont		AS incyRsnCont
+	,	lock_yn				AS lockYn
+	,	lbl_yn				AS lblYn
+	,	chg_yn				AS chgYn
+	,	rsatct_no			AS rsatctNo
+	,	rmk					AS rmk
+	,	crt_dt				AS crtDt
+	,	crt_epno			AS crtEpno
+	,	crt_ip				AS crtIp
+	,	chg_dt				AS chgDt
+	,	chg_epno			AS chgEpno
+	,	chg_ip				AS chgIp
+	,	del_yn				AS delYn
+FROM	NGNP.TB_RLB_CHN_DTCT_LST
+WHERE	1=1
+<if test="chnDtctId != null and chnDtctId != ''">
+	AND chn_dtct_id = #{chnDtctId}
+</if>
+<if test="chnDtctObjtId != null and chnDtctObjtId != ''">
+	AND chn_dtct_objt_id = #{chnDtctObjtId}
+</if>
+<if test="chgYn != null and chgYn != ''">
+	AND chg_yn = #{chgYn}
+</if>
+<if test="pnu != null and pnu != ''">
+	AND pnu = #{pnu}
+</if>
+<if test="ldgno != null and ldgno != ''">
+	AND ldgno = #{ldgno}
+</if>
+<if test="cprsYr != null and cprsYr != ''">
+	AND cprs_yr = #{cprsYr}
+</if>
+<if test="crtrYr != null and crtrYr != ''">
+	AND crtr_yr = #{crtrYr}
+</if>
+<if test="chnDtctSno != null and chnDtctSno != ''">
+	AND chn_dtct_sno = #{chnDtctSno}
+</if>
+<if test="stbltYn != null and stbltYn != ''">
+	AND stblt_yn = #{stbltYn}
+</if>
+<if test="chgDt != null and chgDt != ''">
+	AND TO_CHAR(chg_dt, 'YYYYMMDD') = #{chgDt}
+</if>
+ORDER BY pnu, ldgno, cprs_yr, crtr_yr, chn_dtct_sno
+<if test="limit != null and offset != null">
+OFFSET #{offset} ROWS FETCH NEXT #{limit} ROWS ONLY
+</if>
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<select id="rlbChnDetectListSyncSelect" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityRlbChnDetectList" fetchSize="10000">
+SELECT
+		pnu_dtct_id			AS pnuDtctId
+	,	pnu					AS pnu
+	,	ldgno				AS ldgno
+	,	lrm_sync_ymd		AS lrmSyncYmd
+	,	pnu_sync_ymd		AS pnuSyncYmd
+	,	mpqd_no				AS mpqdNo
+	,	cprs_yr				AS cprsYr
+	,	crtr_yr				AS crtrYr
+	,	chn_dtct_sno		AS chnDtctSno
+	,	chn_dtct_id			AS chnDtctId
+	,	chn_dtct_mst_id		AS chnDtctMstId
+	,	chn_dtct_objt_id	AS chnDtctObjtId
+	,	chn_dtct_cont_id	AS chnDtctContId
+	,	chn_cd				AS chnCd
+	,	chn_dtct_prob		AS chnDtctProb
+	,	bf_cls_cd			AS bfClsCd
+	,	bf_cls_prob			AS bfClsProb
+	,	af_cls_cd			AS afClsCd
+	,	af_cls_prob			AS afClsProb
+	,	pnu_sqms			AS pnuSqms
+	,	pnu_dtct_sqms		AS pnuDtctSqms
+	,	chn_dtct_sqms		AS chnDtctSqms
+	,	stblt_yn			AS stbltYn
+	,	incy_cd				AS incyCd
+	,	incy_rsn_cont		AS incyRsnCont
+	,	lock_yn				AS lockYn
+	,	lbl_yn				AS lblYn
+	,	chg_yn				AS chgYn
+	,	rsatct_no			AS rsatctNo
+	,	rmk					AS rmk
+	,	crt_dt				AS crtDt
+	,	crt_epno			AS crtEpno
+	,	crt_ip				AS crtIp
+	,	chg_dt				AS chgDt
+	,	chg_epno			AS chgEpno
+	,	chg_ip				AS chgIp
+	,	del_yn				AS delYn
+FROM	NGNP.TB_RLB_CHN_DTCT_LST
+WHERE	1=1
+<if test="chnDtctId != null and chnDtctId != ''">
+	AND chn_dtct_id = #{chnDtctId}
+</if>
+<if test="chgDt != null and chgDt != ''">
+	AND TO_CHAR(chg_dt, 'YYYYMMDD') = #{chgDt}
+	AND stblt_yn = #{stbltYn}
+</if>
+<if test="chnCd != null and chnCd != ''">
+	AND chn_cd = #{chnCd}
+</if>
+<if test="chgYn != null and chgYn != ''">
+	AND chg_yn = #{chgYn}
+</if>
+	</select>
+
+	<insert id="rlbChnDetectListInsert" parameterType="com.innopam.kcd.cdi.entity.EntityRlbChnDetectList">
+INSERT INTO NGNP.TB_RLB_CHN_DTCT_LST (
+			pnu_dtct_id
+		,	pnu
+		,	ldgno
+		,	lrm_sync_ymd
+		,	pnu_sync_ymd
+		,	mpqd_no
+		,	cprs_yr, crtr_yr, chn_dtct_sno
+		,	chn_dtct_id
+		,	chn_dtct_mst_id
+		,	chn_dtct_objt_id
+		,	chn_dtct_cont_id
+		,	chn_cd, chn_dtct_prob
+		,	bf_cls_cd, bf_cls_prob
+		,	af_cls_cd, af_cls_prob
+		,	pnu_sqms, pnu_dtct_sqms, chn_dtct_sqms
+		,	stblt_yn
+		,	incy_cd
+		,	incy_rsn_cont
+		,	lock_yn
+		,	lbl_yn
+		,	chg_yn
+		,	rsatct_no
+		,	rmk
+		,	crt_dt, crt_epno, crt_ip
+		,	chg_dt, chg_epno, chg_ip
+		,	del_yn
+) VALUES (
+			#{pnuDtctId, 		jdbcType=VARCHAR}
+		,	#{pnu}
+		,	#{ldgno,			jdbcType=VARCHAR}
+		,	#{lrmSyncYmd,		jdbcType=VARCHAR}
+		,	#{pnuSyncYmd,		jdbcType=VARCHAR}
+		,	#{mpqdNo,			jdbcType=VARCHAR}
+		,	#{cprsYr,			jdbcType=VARCHAR}, #{crtrYr,			jdbcType=VARCHAR}, #{chnDtctSno,		jdbcType=NUMERIC}
+		,	#{chnDtctId, 		jdbcType=VARCHAR}
+		,	#{chnDtctMstId,		jdbcType=NUMERIC}
+		,	#{chnDtctObjtId,	jdbcType=VARCHAR}
+		,	#{chnDtctContId,	jdbcType=NUMERIC}
+		,	#{chnCd,			jdbcType=VARCHAR}, #{chnDtctProb, 		jdbcType=VARCHAR}
+		,	#{bfClsCd, 			jdbcType=VARCHAR}, #{bfClsProb,		jdbcType=NUMERIC}
+		,	#{afClsCd, 			jdbcType=VARCHAR}, #{afClsProb,		jdbcType=NUMERIC}
+		,	#{pnuSqms,			jdbcType=NUMERIC}
+		,	#{pnuDtctSqms,		jdbcType=NUMERIC}
+		,	#{chnDtctSqms,		jdbcType=NUMERIC}
+		,	#{stbltYn, 			jdbcType=VARCHAR}
+		,	#{incyCd, 			jdbcType=VARCHAR}
+		,	#{incyRsnCont, 		jdbcType=VARCHAR}
+		,	#{lockYn, 			jdbcType=VARCHAR}
+		,	#{lblYn, 			jdbcType=VARCHAR}
+		,	#{chgYn, 			jdbcType=VARCHAR}
+		,	#{rsatctNo, 		jdbcType=VARCHAR}
+		,	#{rmk, 				jdbcType=VARCHAR}
+		,	SYSDATE, #{crtEpno}, #{crtIp}
+		,	SYSDATE, #{chgEpno}, #{chgIp}
+		,	#{delYn}
+)
+	</insert>
+
+	<!-- ==================================================================================================== -->
+
+	<!--
+	  7-b. 변화없음(chn_cd='0') 생성: pnu별 대표 ldgno를 대상으로 존재 여부 확인.
+	  대상 pnu = 토지대장(SUBSTR(ldgno,9,1)='A', del_yn='N') 이 1건 이상 있는 pnu. ldgno 는 그 중 MIN(ldgno) 1건 (동기화 규칙과 동일).
+	  해당 회차(chn_dtct_id)에 같은 ldgno 행이 없는 경우만 INSERT.
+	-->
+	<insert id="rlbChnDetectListBuildNoChange" parameterType="Map">
+INSERT
+INTO	NGNP.TB_RLB_CHN_DTCT_LST (
+		pnu_dtct_id
+	,	pnu
+	,	ldgno
+	,	pnu_sync_ymd
+	,	cprs_yr
+	,	crtr_yr
+	,	chn_dtct_sno
+	,	chn_dtct_id
+	,	chn_dtct_mst_id
+	,	chn_cd
+	,	stblt_yn
+	,	incy_cd
+	,	incy_rsn_cont
+	,	lock_yn
+	,	lbl_yn
+	,	chg_yn
+	,	rsatct_no
+	,	rmk
+	,	crt_dt, crt_epno, crt_ip, chg_dt, chg_epno, chg_ip, del_yn
+)
+SELECT
+		0							AS pnu_dtct_id
+	,	B.pnu						AS pnu
+	,	B.ldgno						AS ldgno
+	,	#{pnuSyncYmd}				AS pnu_sync_ymd
+	,	#{cprsYr}					AS cprs_yr
+	,	#{crtrYr}					AS crtr_yr
+	,	TO_NUMBER(#{chnDtctSno})	AS chn_dtct_sno
+	,	#{chnDtctId}				AS chn_dtct_id
+	,	TO_NUMBER(#{chnDtctMstId})	AS chn_dtct_mst_id
+	,	#{chnCd}					AS chn_cd
+	,	'Y'							AS stblt_yn
+	,	NULL						AS incy_cd
+	,	NULL						AS incy_rsn_cont
+	,	'N'							AS lock_yn
+	,	'N'							AS lbl_yn
+	,	'N'							AS chg_yn
+	,	NULL						AS rsatct_no
+	,	NULL						AS rmk
+	,	SYSDATE						AS crt_dt
+	,	#{reqEpno}					AS crt_epno
+	,	#{reqIp}					AS crt_ip
+	,	SYSDATE						AS chg_dt
+	,	#{reqEpno}					AS chg_epno
+	,	#{reqIp}					AS chg_ip
+	,	'N'							AS del_yn
+FROM (
+    SELECT pnu, MIN(ldgno) AS ldgno
+    FROM NGNP.TB_RLA_LDGR_BAS
+    WHERE pnu IS NOT NULL
+      AND del_yn = 'N'
+      AND SUBSTR(ldgno, 9, 1) = 'A'
+    GROUP BY pnu
+) B
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM NGNP.TB_RLB_CHN_DTCT_LST L
+    WHERE L.ldgno = B.ldgno
+      AND L.chn_dtct_id = #{chnDtctId}
+)
+<if test="limit != null">
+    AND ROWNUM &lt;= #{limit}
+</if>
+	</insert>
+	<!-- ==================================================================================================== -->
+
+	<insert id="rlbChnDetectListBuildExcludedArea" parameterType="Map">
+INSERT
+INTO	NGNP.TB_RLB_CHN_DTCT_LST (
+		pnu_dtct_id
+	,	pnu
+	,	ldgno
+	,	pnu_sync_ymd
+	,	cprs_yr
+	,	crtr_yr
+	,	chn_dtct_sno
+	,	chn_dtct_id
+	,	chn_dtct_mst_id
+	,	chn_cd
+	,	stblt_yn
+	,	incy_cd
+	,	incy_rsn_cont
+	,	lock_yn
+	,	lbl_yn
+	,	chg_yn
+	,	rsatct_no
+	,	rmk
+	,	crt_dt, crt_epno, crt_ip, chg_dt, chg_epno, chg_ip, del_yn
+)
+SELECT
+		0							AS pnu_dtct_id
+	,	B.pnu						AS pnu
+	,	B.ldgno						AS ldgno
+	,	#{pnuSyncYmd}				AS pnu_sync_ymd
+	,	#{cprsYr}					AS cprs_yr
+	,	#{crtrYr}					AS crtr_yr
+	,	TO_NUMBER(#{chnDtctSno})	AS chn_dtct_sno
+	,	#{chnDtctId}				AS chn_dtct_id
+	,	TO_NUMBER(#{chnDtctMstId})	AS chn_dtct_mst_id
+	,	#{chnCd}					AS chn_cd
+	,	'Y'							AS stblt_yn
+	,	NULL						AS incy_cd
+	,	NULL						AS incy_rsn_cont
+	,	'N'							AS lock_yn
+	,	'N'							AS lbl_yn
+	,	'N'							AS chg_yn
+	,	NULL						AS rsatct_no
+	,	NULL						AS rmk
+	,	SYSDATE						AS crt_dt
+	,	#{reqEpno}					AS crt_epno
+	,	#{reqIp}					AS crt_ip
+	,	SYSDATE						AS chg_dt
+	,	#{reqEpno}					AS chg_epno
+	,	#{reqIp}					AS chg_ip
+	,	'N'							AS del_yn
+FROM (
+    SELECT pnu, MIN(ldgno) AS ldgno
+    FROM NGNP.TB_RLA_LDGR_BAS
+    WHERE pnu IS NOT NULL
+      AND del_yn = 'N'
+      AND SUBSTR(ldgno, 9, 1) = 'A'
+	<if test="mpqdNos != null and mpqdNos.size() > 0">
+		AND (
+		<foreach collection="mpqdNos" item="mpqdNo" separator=" OR ">
+			MPQD_NO LIKE #{mpqdNo} || '%'
+		</foreach>
+		)
+	</if>
+    GROUP BY pnu
+) B
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM NGNP.TB_RLB_CHN_DTCT_LST L
+    WHERE L.ldgno = B.ldgno
+      AND L.chn_dtct_id = #{chnDtctId}
+)
+<if test="limit != null">
+    AND ROWNUM &lt;= #{limit}
+</if>
+	</insert>
+	<!-- ==================================================================================================== -->
+
+	<update id="rlbChnDetectListRecoverChnCd3ByPnuList" parameterType="Map">
+UPDATE NGNP.TB_RLB_CHN_DTCT_LST
+SET     chn_cd = '3'
+WHERE   chn_dtct_mst_id = TO_NUMBER(#{chnDtctMstId})
+    AND chn_cd = '0'
+    AND del_yn = 'N'
+    AND pnu IN
+    <foreach collection="pnus" item="pnu" open="(" separator="," close=")">
+        #{pnu}
+    </foreach>
+	</update>
+	<!-- ==================================================================================================== -->
+
+	<!--
+	  mpqdNos 전체를 NOT IN subquery (UNION ALL SELECT FROM DUAL) 한 번으로 평가.
+	  Oracle 의 IN-list 1000 제한은 literal list 에만 적용되고 subquery 형태는 무제한.
+	  기존 다중 NOT IN AND chain 대비 NOT IN 평가 N회 → 1회 (hash anti-join).
+	-->
+	<update id="rlbChnDetectListUpdatePrevToCurrent" parameterType="Map">
+UPDATE NGNP.TB_RLB_CHN_DTCT_LST ORG
+SET
+		chn_dtct_sno = TO_NUMBER(#{chnDtctSno})
+	,	chn_dtct_mst_id = TO_NUMBER(#{chnDtctMstId})
+	,	chn_dtct_id = #{chnDtctId}
+WHERE	chn_dtct_id = #{prevChnDtctId}
+	AND mpqd_no IS NOT NULL
+<if test="mpqdNos != null and mpqdNos.size() > 0">
+	AND mpqd_no NOT IN (
+		<foreach collection="mpqdNos" item="mpqdNo" separator="UNION ALL ">
+			SELECT #{mpqdNo} AS mpqd_no FROM DUAL
+		</foreach>
+	)
+</if>
+<if test="limit != null">
+    AND ROWNUM &lt;= #{limit}
+</if>
+	</update>
+
+	<update id="rlbChnDetectListUpdatePrevToCurrentNoMpqd" parameterType="Map">
+UPDATE NGNP.TB_RLB_CHN_DTCT_LST ORG
+SET
+		chn_dtct_sno = TO_NUMBER(#{chnDtctSno})
+	,	chn_dtct_mst_id = TO_NUMBER(#{chnDtctMstId})
+	,	chn_dtct_id = #{chnDtctId}
+WHERE	chn_dtct_id = #{prevChnDtctId}
+	AND mpqd_no IS NULL
+	AND ORG.ldgno IS NOT NULL
+	AND NOT EXISTS (
+		SELECT 1
+		FROM NGNP.TB_RLB_CHN_DTCT_LST L
+		WHERE L.chn_dtct_id = #{chnDtctId}
+		  AND L.ldgno = ORG.ldgno
+	)
+<if test="limit != null">
+    AND ROWNUM &lt;= #{limit}
+</if>
+	</update>
+
+	<!-- ==================================================================================================== -->
+
+	<!-- <update id="rlbChnDetectListDelete" parameterType="Map">
+UPDATE	TB_RLB_CHN_DTCT_LST
+SET
+	del_yn	= 'Y'
+WHERE	1=1
+	AND	cprs_yr = #{cprsYr}
+	AND	crtr_yr = #{crtrYr}
+	AND chn_dtct_mst_id = #{chnDtctMstId}
+	</update> -->
+
+	<!-- ==================================================================================================== -->
+
+	<!-- <update id="rlbChnDetectListRemove" parameterType="Map">
+DELETE
+FROM	TB_RLB_CHN_DTCT_LST
+WHERE	1=1
+	AND	cprs_yr = #{cprsYr}
+	AND	crtr_yr = #{crtrYr}
+	AND chn_dtct_mst_id = #{chnDtctMstId}
+	</update> -->
+
+	<!-- ==================================================================================================== -->
+
+	<update id="updateRlbChnDetectListLblYn" parameterType="Map">
+UPDATE NGNP.TB_RLB_CHN_DTCT_LST
+SET
+	lbl_yn = #{lblYn}
+	,chg_epno = #{reqEpno}
+	,chg_ip = #{reqIp}
+WHERE	1=1
+<choose>
+	<when test="chnDtctObjtId != null and chnDtctObjtId != ''">
+	AND chn_dtct_objt_id = #{chnDtctObjtId}
+	</when>
+	<when test="ldgno != null and ldgno != ''">
+	AND ldgno = #{ldgno}
+	AND cprs_yr = #{cprsYr}
+	AND crtr_yr = #{crtrYr}
+	AND chn_dtct_sno = #{chnDtctSno}
+	</when>
+	<otherwise>
+	AND pnu = #{pnu}
+	AND cprs_yr = #{cprsYr}
+	AND crtr_yr = #{crtrYr}
+	AND chn_dtct_sno = #{chnDtctSno}
+	</otherwise>
+</choose>
+	</update>
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<select id="rlbChnDetectTotalSelect" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityRlbChnDetectTotal">
+SELECT
+		stats_srno			AS statsSrno
+	,	cprs_yr				AS cprsYr
+	,	crtr_yr				AS crtrYr
+	,	chn_dtct_sno		AS chnDtctSno
+	,	chn_dtct_id			AS chnDtctId
+	,	chn_dtct_mst_id		AS chnDtctMstId
+	,	chn_cd				AS chnCd
+	,	bf_cls_cd			AS bfClsCd
+	,	af_cls_cd			AS afClsCd
+	,	chn_dtct_cnt		AS chnDtctCnt
+	,	rmk					AS rmk
+	,	crt_dt				AS crtDt
+	,	crt_epno			AS crtEpno
+	,	crt_ip				AS crtIp
+	,	chg_dt				AS chgDt
+	,	chg_epno			AS chgEpno
+	,	chg_ip				AS chgIp
+	,	del_yn				AS delYn
+FROM	NGNP.TB_RLB_CHN_DTCT_TOT
+WHERE	1=1
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<insert id="rlbChnDetectTotalUpsert" parameterType="com.innopam.kcd.cdi.entity.EntityRlbChnDetectTotal">
+MERGE
+INTO	NGNP.TB_RLB_CHN_DTCT_TOT tgt
+USING (
+	SELECT
+		#{statsSrno}						AS stats_srno,
+		#{cprsYr}							AS cprs_yr,
+		#{crtrYr}							AS crtr_yr,
+		#{chnDtctSno}						AS chn_dtct_sno,
+		#{chnDtctId, 	jdbcType=VARCHAR}	AS chn_dtct_id,
+		#{chnDtctMstId, jdbcType=VARCHAR}	AS chn_dtct_mst_id,
+		#{chnCd}							AS chn_cd,
+		#{bfClsCd, 		jdbcType=VARCHAR}	AS bf_cls_cd,
+		#{afClsCd, 		jdbcType=VARCHAR}	AS af_cls_cd,
+		#{chnDtctCnt}						AS chn_dtct_cnt,
+		#{rmk, 			jdbcType=VARCHAR}	AS rmk,
+		#{crtEpno}							AS crt_epno,
+		#{crtIp}							AS crt_ip,
+		#{chgEpno}							AS chg_epno,
+		#{chgIp}							AS chg_ip,
+		#{delYn}							AS del_yn
+	FROM	DUAL
+) src
+ON (tgt.stats_srno = src.stats_srno)
+WHEN MATCHED THEN
+	UPDATE SET
+		tgt.cprs_yr				= src.cprs_yr,
+		tgt.crtr_yr				= src.crtr_yr,
+		tgt.chn_dtct_sno		= src.chn_dtct_sno,
+		tgt.chn_dtct_id			= src.chn_dtct_id,
+		tgt.chn_dtct_mst_id		= src.chn_dtct_mst_id,
+		tgt.chn_cd				= src.chn_cd,
+		tgt.bf_cls_cd			= src.bf_cls_cd,
+		tgt.af_cls_cd			= src.af_cls_cd,
+		tgt.chn_dtct_cnt		= src.chn_dtct_cnt,
+		tgt.rmk					= src.rmk,
+		tgt.crt_epno			= src.crt_epno,
+		tgt.crt_ip				= src.crt_ip,
+		tgt.chg_epno			= src.chg_epno,
+		tgt.chg_ip				= src.chg_ip,
+		tgt.del_yn				= src.del_yn
+WHEN NOT MATCHED THEN
+    INSERT (
+			stats_srno
+		,	cprs_yr, crtr_yr, chn_dtct_sno
+		,	chn_dtct_id
+		,	chn_dtct_mst_id
+		,	chn_cd, bf_cls_cd, af_cls_cd, chn_dtct_cnt
+		,	rmk
+		,	crt_dt, crt_epno, crt_ip
+		,	chg_dt, chg_epno, chg_ip
+		,	del_yn
+    )
+    VALUES (
+			src.stats_srno
+		,	src.cprs_yr, src.crtr_yr, src.chn_dtct_sno
+		,	src.chn_dtct_id
+		,	src.chn_dtct_mst_id
+		,	src.chn_cd, src.bf_cls_cd, src.af_cls_cd, src.chn_dtct_cnt
+		,	src.rmk
+		,	SYSDATE, src.crt_epno, src.crt_ip
+		,	SYSDATE, src.chg_epno, src.chg_ip
+		,	src.del_yn
+    )
+	</insert>
+
+	<!-- <update id="rlbChnDetectTotalDelete" parameterType="Map">
+UPDATE TB_RLB_CHN_DTCT_TOT
+SET
+	del_yn = 'Y'
+WHERE	1=1
+	AND	cprs_yr = #{cprsYr}
+	AND	crtr_yr = #{crtrYr}
+	AND chn_dtct_mst_id = #{chnDtctMstId}
+	</update> -->
+
+	<!-- <update id="rlbChnDetectTotalDeleteReal" parameterType="Map">
+DELETE
+FROM	TB_RLB_CHN_DTCT_TOT
+WHERE	1=1
+	AND	cprs_yr = #{cprsYr}
+	AND	crtr_yr = #{crtrYr}
+	AND chn_dtct_mst_id = #{chnDtctMstId}
+	</update> -->
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<select id="rlaTtlExmnTrgtMstPnuSelect" resultType="String">
+		SELECT
+			DISTINCT pnu
+		FROM	NGNP.TB_RLJ_TTL_EXMN_TRGT_MST
+		WHERE	pnu IS NOT NULL
+	</select>
+
+</mapper>

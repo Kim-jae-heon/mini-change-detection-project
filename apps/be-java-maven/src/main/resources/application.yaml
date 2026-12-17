@@ -1,0 +1,7 @@
+spring:
+    application:
+        name: kcd-cdi-be
+    profiles:
+        include: cmn,dev
+    jpa:
+        open-in-view: false

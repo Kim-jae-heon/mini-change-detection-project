@@ -1,0 +1,34 @@
+-- SRID 5186 (Korea 2000 / Central Belt 2010) 등록
+-- SDO_UTIL.TO_WKTGEOMETRY() 등 Oracle Spatial 함수가 SRID 5186을 인식하려면
+-- MDSYS.SDO_COORD_REF_SYS 테이블에 해당 좌표계가 등록되어 있어야 함 (ORA-24323 방지)
+
+-- 이미 존재하면 무시 (WHENEVER SQLERROR CONTINUE 가 init-oracle.sh에서 설정됨)
+INSERT INTO MDSYS.SDO_COORD_REF_SYS (
+    SRID, COORD_REF_SYS_NAME, COORD_REF_SYS_KIND,
+    COORD_SYS_ID, DATUM_ID, GEOG_CRS_DATUM_ID,
+    SOURCE_GEOG_SRID,
+    INFORMATION_SOURCE, DATA_SOURCE,
+    IS_LEGACY,
+    LEGACY_WKTEXT, LEGACY_CS_BOUNDS,
+    IS_VALID, SUPPORTS_SDO_GEOMETRY
+) SELECT
+    5186, 'Korea 2000 / Central Belt 2010', 'PROJECTED',
+    NULL, NULL, 6033,
+    1000000123,
+    'EPSG', NULL,
+    'TRUE',
+    'PROJCS["Korea 2000 / Central Belt 2010", GEOGCS ["Korea 2000", DATUM ["Geocentric datum of Korea", SPHEROID ["GRS 1980", 6378137.0, 298.257222101]], PRIMEM [" Greenwich", 0.000000], UNIT ["Degree", 0.017453292519943295]], PROJECTION ["Transverse Mercator"], PARAMETER ["False_Easting", 200000.0], PARAMETER ["False_Northing", 600000.0], PARAMETER ["Central_Meridian", 127.0], PARAMETER ["Scale_Factor", 1.0], PARAMETER ["Latitude_Of_Origin", 38.0], UNIT ["Meter", 1.0]]',
+    NULL,
+    'TRUE', 'TRUE'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM MDSYS.SDO_COORD_REF_SYS WHERE SRID = 5186);
+
+INSERT INTO MDSYS.SDO_CS_SRS (
+    CS_NAME, SRID, AUTH_SRID, AUTH_NAME, WKTEXT
+) SELECT
+    'Korea 2000 / Central Belt 2010', 5186, 5186, 'EPSG',
+    'PROJCS["Korea 2000 / Central Belt 2010", GEOGCS ["Korea 2000", DATUM ["Geocentric datum of Korea", SPHEROID ["GRS 1980", 6378137.0, 298.257222101]], PRIMEM [" Greenwich", 0.000000], UNIT ["Degree", 0.017453292519943295]], PROJECTION ["Transverse Mercator"], PARAMETER ["False_Easting", 200000.0], PARAMETER ["False_Northing", 600000.0], PARAMETER ["Central_Meridian", 127.0], PARAMETER ["Scale_Factor", 1.0], PARAMETER ["Latitude_Of_Origin", 38.0], UNIT ["Meter", 1.0]]'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM MDSYS.SDO_CS_SRS WHERE SRID = 5186);
+
+COMMIT;

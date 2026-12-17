@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.innopam.kcd.cdi.mapper.oracle_lrm.LrmOracleMapper">
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+	<!-- ==================================================================================================== -->
+
+	<select id="lrmContSelect" parameterType="Map" resultType="com.innopam.kcd.cdi.entity.EntityLrmCont">
+SELECT
+		fid								AS gid
+	,	pnu								AS pnu
+	,	jibun							AS jibun
+	,	insert_dt						AS insertDt
+	,	SDO_UTIL.TO_WKTGEOMETRY(shape)	AS shapeText
+	,	shape							AS shape
+FROM	GIS.V_LP_PA_CBND_LX
+WHERE	1=1
+<if test="pnu != null and pnu != '' ">
+	AND pnu = #{pnu}
+</if>
+<if test="limit != null and limit != '' ">
+OFFSET #{offset} ROWS FETCH NEXT #{limit} ROWS ONLY
+</if>
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<select id="lrmContSelectPnu" parameterType="Map" resultType="String">
+SELECT
+		pnu								AS pnu
+FROM	GIS.V_LP_PA_CBND_LX
+WHERE	1=1
+<if test="pnu != null and pnu != '' ">
+	AND pnu = #{pnu}
+</if>
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+	<select id="lrmContSelectByPnuList" parameterType="java.util.List" resultType="com.innopam.kcd.cdi.entity.EntityLrmCont">
+SELECT
+		fid								AS gid
+	,	pnu								AS pnu
+	,	jibun							AS jibun
+	,	insert_dt						AS insertDt
+	,	SDO_UTIL.TO_WKTGEOMETRY(shape)	AS shapeText
+	,	shape							AS shape
+FROM	GIS.V_LP_PA_CBND_LX
+WHERE	1=1
+	AND pnu IN
+<foreach collection="list" item="pnu" open="(" separator="," close=")">
+		#{pnu}
+</foreach>
+	</select>
+
+	<!-- ==================================================================================================== -->
+
+
+
+	<!-- ==================================================================================================== -->
+
+
+
+	<!-- ==================================================================================================== -->
+	<!-- ==================================================================================================== -->
+
+</mapper>

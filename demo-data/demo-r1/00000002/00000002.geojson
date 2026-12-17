@@ -1,0 +1,270 @@
+{
+ "type": "FeatureCollection",
+ "name": "demo-r1_00000002",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::5186"
+  }
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-02-001",
+    "map_id": "00000002",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 94.55,
+    "class": "building->land",
+    "cd_prob": 0.7311,
+    "before_c": "building",
+    "before_p": 0.9183,
+    "after_c": "land",
+    "after_p": 0.6705
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150338.923,
+       101173.56
+      ],
+      [
+       150349.851,
+       101173.56
+      ],
+      [
+       150349.851,
+       101182.212
+      ],
+      [
+       150338.923,
+       101182.212
+      ],
+      [
+       150338.923,
+       101173.56
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-02-002",
+    "map_id": "00000002",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 39.81,
+    "class": "road->greenhouse",
+    "cd_prob": 0.6551,
+    "before_c": "road",
+    "before_p": 0.8777,
+    "after_c": "greenhouse",
+    "after_p": 0.8201
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150346.468,
+       101236.561
+      ],
+      [
+       150352.998,
+       101236.561
+      ],
+      [
+       150352.998,
+       101242.657
+      ],
+      [
+       150346.468,
+       101242.657
+      ],
+      [
+       150346.468,
+       101236.561
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-02-003",
+    "map_id": "00000002",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 210.88,
+    "class": "road->road",
+    "cd_prob": 0.7987,
+    "before_c": "road",
+    "before_p": 0.8074,
+    "after_c": "road",
+    "after_p": 0.9031
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150350.076,
+       101138.682
+      ],
+      [
+       150366.078,
+       101138.682
+      ],
+      [
+       150366.078,
+       101151.86
+      ],
+      [
+       150350.076,
+       101151.86
+      ],
+      [
+       150350.076,
+       101138.682
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-02-004",
+    "map_id": "00000002",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 47.35,
+    "class": "solar->forest",
+    "cd_prob": 0.9524,
+    "before_c": "solar",
+    "before_p": 0.741,
+    "after_c": "forest",
+    "after_p": 0.6969
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150357.839,
+       101116.327
+      ],
+      [
+       150364.806,
+       101116.327
+      ],
+      [
+       150364.806,
+       101123.123
+      ],
+      [
+       150357.839,
+       101123.123
+      ],
+      [
+       150357.839,
+       101116.327
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-02-005",
+    "map_id": "00000002",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 99.08,
+    "class": "greenhouse->container",
+    "cd_prob": 0.9007,
+    "before_c": "greenhouse",
+    "before_p": 0.6319,
+    "after_c": "container",
+    "after_p": 0.7171
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150370.841,
+       101169.145
+      ],
+      [
+       150380.261,
+       101169.145
+      ],
+      [
+       150380.261,
+       101179.663
+      ],
+      [
+       150370.841,
+       101179.663
+      ],
+      [
+       150370.841,
+       101169.145
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "uid": "demo-r1-02-006",
+    "map_id": "00000002",
+    "before_yr": "2023",
+    "after_yr": "2024",
+    "area": 87.8,
+    "class": "solar->greenhouse",
+    "cd_prob": 0.8826,
+    "before_c": "solar",
+    "before_p": 0.7123,
+    "after_c": "greenhouse",
+    "after_p": 0.9823
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       150385.004,
+       101143.103
+      ],
+      [
+       150395.153,
+       101143.103
+      ],
+      [
+       150395.153,
+       101151.754
+      ],
+      [
+       150385.004,
+       101151.754
+      ],
+      [
+       150385.004,
+       101143.103
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
